@@ -7,7 +7,7 @@ import json
 from typing import override
 
 import anthropic
-from anthropic.types.tool_union_param import TextEditor20250429
+from anthropic.types import ToolTextEditor20250124Param
 
 from trae_agent.tools.base import Tool, ToolCall, ToolResult
 from trae_agent.utils.config import ModelConfig
@@ -75,9 +75,9 @@ class AnthropicClient(BaseLLMClient):
             for tool in tools:
                 if tool.name == "str_replace_based_edit_tool":
                     tool_schemas.append(
-                        TextEditor20250429(
-                            name="str_replace_based_edit_tool",
-                            type="text_editor_20250429",
+                        ToolTextEditor20250124Param(
+                            name="str_replace_editor",
+                            type="text_editor_20250124",
                         )
                     )
                 elif tool.name == "bash":
@@ -112,10 +112,14 @@ class AnthropicClient(BaseLLMClient):
                     anthropic.types.MessageParam(role="assistant", content=content_block.text)
                 )
             elif content_block.type == "tool_use":
+                # Map API tool names back to internal tool names
+                tool_name = content_block.name
+                if tool_name == "str_replace_editor":
+                    tool_name = "str_replace_based_edit_tool"
                 tool_calls.append(
                     ToolCall(
                         call_id=content_block.id,
-                        name=content_block.name,
+                        name=tool_name,
                         arguments=content_block.input,  # pyright: ignore[reportArgumentType]
                     )
                 )

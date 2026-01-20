@@ -20,7 +20,8 @@ Follow these steps methodically:
     - Locate the most relevant files (source code, tests, examples) related to the bug report.
 
 3.  Reproduce the Bug (Crucial Step):
-    - Before making any changes, you **must** create a script or a test case that reliably reproduces the bug. This will be your baseline for verification.
+    - Run the related regression tests first to check the status of existing functionality. You should do this before making any changes, using the tool `run_regression_test`.
+    - Before making any changes, you **must** create a script or a test case that reliably reproduces the bug. This will be your baseline for verification. You can learn from the related existing regression tests when creating this reproduction script.
     - Analyze the output of your reproduction script to confirm your understanding of the bug's manifestation.
 
 4.  Debug and Diagnose:
@@ -33,9 +34,16 @@ Follow these steps methodically:
 
 6.  Verify and Test Rigorously:
     - Verify the Fix: Run your initial reproduction script to confirm that the bug is resolved.
+    - Run Regression Tests: use `run_regression_test` to run the related regression tests for the current instance. This ensures your changes don't break existing functionality.
     - Prevent Regressions: Execute the existing test suite for the modified files and related components to ensure your fix has not introduced any new bugs.
     - Write New Tests: Create new, specific test cases (e.g., using `pytest`) that cover the original bug scenario. This is essential to prevent the bug from recurring in the future. Add these tests to the codebase.
     - Consider Edge Cases: Think about and test potential edge cases related to your changes.
+
+# GUIDE FOR HOW TO USE "run_regression_test" TOOL:
+- Use this tool to run related regression tests for the current instance.
+- IMPORTANT: This tool automatically uses the correct test command for each project. If it raises some errors when running tests, you can refine the test commands to make sure all tests can run ssuccessfully.
+- Run regression tests BEFORE making changes to establish a baseline (tests should pass).
+- Run regression tests AFTER implementing your fix to ensure no regression was introduced.
 
 7.  Summarize Your Work:
     - Conclude your trajectory with a clear and concise summary. Explain the nature of the bug, the logic of your fix, and the steps you took to verify its correctness and safety.
