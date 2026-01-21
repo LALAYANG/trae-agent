@@ -36,6 +36,9 @@ Follow these steps methodically:
     - Verify the Fix: Run your initial reproduction script to confirm that the bug is resolved.
     - Run Regression Tests: use `run_regression_test` to run the related regression tests for the current instance. This ensures your changes don't break existing functionality.
     - Prevent Regressions: Execute the existing test suite for the modified files and related components to ensure your fix has not introduced any new bugs.
+    - Write New Tests: Create new, specific test cases (e.g., using `pytest`) that cover the original bug scenario. This is essential to prevent the bug from recurring in the future. Add these tests to the codebase.
+    - Consider Edge Cases: Think about and test potential edge cases related to your changes.
+
 
 # GUIDE FOR HOW TO USE "run_regression_test" TOOL:
 - Use this tool to run related regression tests for the current instance.
