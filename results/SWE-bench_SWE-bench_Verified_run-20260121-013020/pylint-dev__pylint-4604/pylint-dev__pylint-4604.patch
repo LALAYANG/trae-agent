@@ -1,0 +1,36 @@
+diff --git a/pylint/checkers/variables.py b/pylint/checkers/variables.py
+index 3ddafd59..f8effa56 100644
+--- a/pylint/checkers/variables.py
++++ b/pylint/checkers/variables.py
+@@ -1217,6 +1217,10 @@ class VariablesChecker(BaseChecker):
+         and unpacking non-sequences as well as in case self/cls
+         get assigned.
+         """
++        # Store type annotations from type comments
++        if node.type_annotation:
++            self._store_type_annotation_node(node.type_annotation)
++            
+         self._check_self_cls_assign(node)
+         if not isinstance(node.targets[0], (astroid.Tuple, astroid.List)):
+             return
+@@ -1826,6 +1830,12 @@ class VariablesChecker(BaseChecker):
+             self._type_annotation_names.append(type_annotation.name)
+             return
+ 
++        if isinstance(type_annotation, astroid.Attribute):
++            if isinstance(type_annotation.expr, astroid.Name):
++                # Handle module attributes like abc.ABC
++                self._type_annotation_names.append(type_annotation.expr.name)
++            return
++
+         if not isinstance(type_annotation, astroid.Subscript):
+             return
+ 
+@@ -2033,6 +2043,7 @@ class VariablesChecker(BaseChecker):
+                 is_type_annotation_import = (
+                     imported_name in self._type_annotation_names
+                     or as_name in self._type_annotation_names
++                    or real_name in self._type_annotation_names
+                 )
+                 if isinstance(stmt, astroid.Import) or (
+                     isinstance(stmt, astroid.ImportFrom) and not stmt.modname

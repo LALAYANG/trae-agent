@@ -1,0 +1,31 @@
+diff --git a/django/contrib/auth/forms.py b/django/contrib/auth/forms.py
+index a0cfed0995..92e4251b5c 100644
+--- a/django/contrib/auth/forms.py
++++ b/django/contrib/auth/forms.py
+@@ -62,11 +62,12 @@ class UsernameField(forms.CharField):
+         return unicodedata.normalize('NFKC', super().to_python(value))
+ 
+     def widget_attrs(self, widget):
+-        return {
+-            **super().widget_attrs(widget),
++        attrs = super().widget_attrs(widget)
++        attrs.update({
+             'autocapitalize': 'none',
+             'autocomplete': 'username',
+-        }
++        })
++        return attrs
+ 
+ 
+ class UserCreationForm(forms.ModelForm):
+@@ -194,6 +195,10 @@ class AuthenticationForm(forms.Form):
+         self.fields['username'].max_length = self.username_field.max_length or 254
+         if self.fields['username'].label is None:
+             self.fields['username'].label = capfirst(self.username_field.verbose_name)
++            
++        # Update widget attrs with current max_length
++        if self.fields['username'].max_length is not None:
++            self.fields['username'].widget.attrs['maxlength'] = str(self.fields['username'].max_length)
+ 
+     def clean(self):
+         username = self.cleaned_data.get('username')

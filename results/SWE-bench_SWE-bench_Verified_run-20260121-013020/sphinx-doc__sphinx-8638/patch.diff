@@ -1,0 +1,56 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 000e2e8d3..9168c5e4d 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1157,9 +1157,48 @@ class PythonDomain(Domain):
+                     else:
+                         # "fuzzy" searching mode
+                         searchname = '.' + name
+-                        matches = [(oname, self.objects[oname]) for oname in self.objects
+-                                   if oname.endswith(searchname) and
+-                                   self.objects[oname].objtype in objtypes]
++                        matches = []
++                        
++                        # First, try to find exact matches with the current context
++                        if modname and classname:
++                            fullname = modname + '.' + classname + '.' + name
++                            if fullname in self.objects and self.objects[fullname].objtype in objtypes:
++                                matches = [(fullname, self.objects[fullname])]
++                        
++                        # If no matches with the current context, try module context
++                        if not matches and modname:
++                            fullname = modname + '.' + name
++                            if fullname in self.objects and self.objects[fullname].objtype in objtypes:
++                                matches = [(fullname, self.objects[fullname])]
++                        
++                        # If still no matches, try global context
++                        if not matches and name in self.objects and self.objects[name].objtype in objtypes:
++                            matches = [(name, self.objects[name])]
++                        
++                        # Only if we still have no matches, use the old fuzzy matching
++                        # But with a more restrictive approach for variables and attributes
++                        # to prevent incorrect linking between unrelated variables with the same name
++                        if not matches:
++                            # For variables and attributes, be more strict to avoid linking unrelated variables
++                            if type in ('attr', 'var', 'data'):
++                                # For attributes, only match if they're in the same class or module
++                                if modname and classname:
++                                    module_class_prefix = modname + '.' + classname + '.'
++                                    matches = [(oname, self.objects[oname]) for oname in self.objects
++                                              if oname.startswith(module_class_prefix) and 
++                                                 oname.endswith(searchname) and
++                                                 self.objects[oname].objtype in objtypes]
++                                elif modname:
++                                    module_prefix = modname + '.'
++                                    matches = [(oname, self.objects[oname]) for oname in self.objects
++                                              if oname.startswith(module_prefix) and 
++                                                 oname.endswith(searchname) and
++                                                 self.objects[oname].objtype in objtypes]
++                            else:
++                                # For other types, use the original fuzzy matching
++                                matches = [(oname, self.objects[oname]) for oname in self.objects
++                                          if oname.endswith(searchname) and
++                                             self.objects[oname].objtype in objtypes]
+         else:
+             # NOTE: searching for exact match, object type is not considered
+             if name in self.objects:

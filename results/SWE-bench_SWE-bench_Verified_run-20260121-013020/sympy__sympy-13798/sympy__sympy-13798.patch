@@ -1,0 +1,72 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index ad4d7d961..20e3651a4 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -156,11 +156,26 @@ def __init__(self, settings=None):
+             "times": r" \times "
+         }
+ 
+-        self._settings['mul_symbol_latex'] = \
+-            mul_symbol_table[self._settings['mul_symbol']]
++        # Allow custom multiplication symbols while maintaining backward compatibility
++        mul_symbol = self._settings['mul_symbol']
++        if mul_symbol in mul_symbol_table:
++            self._settings['mul_symbol_latex'] = mul_symbol_table[mul_symbol]
++        else:
++            # Custom symbol: ensure it has proper spacing
++            if mul_symbol.startswith(" ") and mul_symbol.endswith(" "):
++                self._settings['mul_symbol_latex'] = mul_symbol
++            else:
++                self._settings['mul_symbol_latex'] = f" {mul_symbol} "
+ 
+-        self._settings['mul_symbol_latex_numbers'] = \
+-            mul_symbol_table[self._settings['mul_symbol'] or 'dot']
++        # For numbers, use the specified symbol or default to 'dot' if None
++        if mul_symbol in mul_symbol_table:
++            self._settings['mul_symbol_latex_numbers'] = mul_symbol_table[mul_symbol or 'dot']
++        else:
++            # Custom symbol for numbers too
++            if mul_symbol.startswith(" ") and mul_symbol.endswith(" "):
++                self._settings['mul_symbol_latex_numbers'] = mul_symbol
++            else:
++                self._settings['mul_symbol_latex_numbers'] = f" {mul_symbol} "
+ 
+         self._delim_dict = {'(': ')', '[': ']'}
+ 
+@@ -2155,10 +2170,14 @@ def latex(expr, **settings):
+     \frac{1}{2 \pi} \int r\, dr
+ 
+     mul_symbol: The symbol to use for multiplication. Can be one of None,
+-    "ldot", "dot", or "times".
++    "ldot", "dot", "times", or any custom string. If a custom string is provided,
++    it will be used as the multiplication symbol with proper spacing added if needed.
+ 
+     >>> print(latex((2*tau)**sin(Rational(7,2)), mul_symbol="times"))
+     \left(2 \times \tau\right)^{\sin{\left (\frac{7}{2} \right )}}
++    
++    >>> print(latex((2*tau)**sin(Rational(7,2)), mul_symbol=r"\,"))
++    \left(2 \, \tau\right)^{\sin{\left (\frac{7}{2} \right )}}
+ 
+     inv_trig_style: How inverse trig functions should be displayed. Can be one
+     of "abbreviated", "full", or "power". Defaults to "abbreviated".
+diff --git a/sympy/printing/tests/test_latex.py b/sympy/printing/tests/test_latex.py
+index ef4724e96..20af8edb8 100644
+--- a/sympy/printing/tests/test_latex.py
++++ b/sympy/printing/tests/test_latex.py
+@@ -990,6 +990,16 @@ def test_latex_mul_symbol():
+     assert latex(4*x, mul_symbol='times') == "4 \\times x"
+     assert latex(4*x, mul_symbol='dot') == "4 \\cdot x"
+     assert latex(4*x, mul_symbol='ldot') == r"4 \,.\, x"
++    
++    # Test custom multiplication symbol
++    assert latex(4*x, mul_symbol=r'\,') == r"4 \, x"
++    assert latex(3*x**2*y, mul_symbol=r'\,') == r"3 \, x^{2} \, y"
++    
++    # Test custom symbol with spacing already included
++    assert latex(4*x, mul_symbol=' ~ ') == r"4 ~ x"
++    
++    # Test with numbers
++    assert latex(1.5e20*x, mul_symbol=r'\,') == r"1.5 \, 10^{20} \, x"
+ 
+ 
+ def test_latex_issue_4381():

@@ -1,0 +1,102 @@
+diff --git a/django/utils/deprecation.py b/django/utils/deprecation.py
+index b2c681b33c..399af349c2 100644
+--- a/django/utils/deprecation.py
++++ b/django/utils/deprecation.py
+@@ -131,6 +131,9 @@ class MiddlewareMixin:
+                 thread_sensitive=True,
+             )(request)
+         response = response or await self.get_response(request)
++        # Ensure response is not a coroutine before passing to process_response
++        if asyncio.iscoroutine(response):
++            response = await response
+         if hasattr(self, 'process_response'):
+             response = await sync_to_async(
+                 self.process_response,
+diff --git a/tests/asgi/tests.py b/tests/asgi/tests.py
+index 2ec493085e..882b52493f 100644
+--- a/tests/asgi/tests.py
++++ b/tests/asgi/tests.py
+@@ -9,11 +9,14 @@ from asgiref.testing import ApplicationCommunicator
+ 
+ from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler
+ from django.core.asgi import get_asgi_application
++from django.core.handlers.asgi import ASGIHandler
+ from django.core.signals import request_finished, request_started
+ from django.db import close_old_connections
++from django.http import HttpResponse
+ from django.test import (
+     AsyncRequestFactory, SimpleTestCase, modify_settings, override_settings,
+ )
++from django.utils.deprecation import MiddlewareMixin
+ from django.utils.http import http_date
+ 
+ from .urls import test_filename
+@@ -234,3 +237,68 @@ class ASGITest(SimpleTestCase):
+         self.assertEqual(request_finished_thread, target_thread)
+         request_started.disconnect(signal_handler)
+         request_finished.disconnect(signal_handler)
++
++
++# Create a dummy middleware to test
++class DummyMiddleware(MiddlewareMixin):
++    def __init__(self, get_response=None):
++        self.get_response = get_response
++        self.response_type = None
++        self.is_coroutine = False
++        super().__init__(get_response)
++        
++    def process_response(self, request, response):
++        # Store the type of response received
++        self.response_type = type(response)
++        # Check if it's a coroutine
++        self.is_coroutine = asyncio.iscoroutine(response)
++        return response
++
++
++class ASGIMiddlewareResponseTypeTest(SimpleTestCase):
++    """Test case to verify the type of response object passed to middleware's process_response."""
++    
++    @override_settings(MIDDLEWARE=[
++        'tests.asgi.tests.DummyMiddleware',
++        'django.middleware.security.SecurityMiddleware',
++    ])
++    async def test_first_middleware_receives_httpresponse(self):
++        """Test that the first middleware receives an HttpResponse, not a coroutine."""
++        handler = ASGIHandler()
++        
++        # Create a mock ASGI scope
++        scope = {
++            'type': 'http',
++            'method': 'GET',
++            'path': '/',
++            'headers': [],
++        }
++        
++        # Mock receive and send functions
++        async def receive():
++            return {'type': 'http.request', 'body': b'', 'more_body': False}
++        
++        async def send(message):
++            pass
++        
++        # Call the handler
++        await handler(scope, receive, send)
++        
++        # Get the middleware instance
++        middleware = None
++        mw_chain = handler._middleware_chain
++        
++        # Navigate through the middleware chain to find our DummyMiddleware
++        while hasattr(mw_chain, '__wrapped__'):
++            if hasattr(mw_chain, '__self__') and isinstance(mw_chain.__self__, DummyMiddleware):
++                middleware = mw_chain.__self__
++                break
++            if hasattr(mw_chain, '__wrapped__'):
++                mw_chain = mw_chain.__wrapped__
++        
++        # Assert that we found the middleware
++        self.assertIsNotNone(middleware, "Could not find DummyMiddleware in the middleware chain")
++        
++        # Assert that the middleware received an HttpResponse, not a coroutine
++        self.assertEqual(middleware.response_type, HttpResponse)
++        self.assertFalse(middleware.is_coroutine)

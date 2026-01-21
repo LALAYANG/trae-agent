@@ -1,0 +1,128 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 9875a9f4b..49aa96d9a 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -82,6 +82,11 @@ class ModuleEntry(NamedTuple):
+ 
+ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xref:
+     """Convert a type string to a cross reference node."""
++    # Handle Python literals that might appear in typing.Literal
++    if text in ('True', 'False') or text.isdigit() or \
++       (text.startswith(("'", '"')) and text.endswith(("'", '"'))):
++        return nodes.Text(text)
++    
+     if text == 'None':
+         reftype = 'obj'
+     else:
+@@ -109,13 +114,13 @@ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xr
+ 
+ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Node]:
+     """Parse type annotation."""
+-    def unparse(node: ast.AST) -> List[Node]:
++    def unparse(node: ast.AST, in_literal: bool = False) -> List[Node]:
+         if isinstance(node, ast.Attribute):
+-            return [nodes.Text("%s.%s" % (unparse(node.value)[0], node.attr))]
++            return [nodes.Text("%s.%s" % (unparse(node.value, in_literal)[0], node.attr))]
+         elif isinstance(node, ast.BinOp):
+-            result: List[Node] = unparse(node.left)
+-            result.extend(unparse(node.op))
+-            result.extend(unparse(node.right))
++            result: List[Node] = unparse(node.left, in_literal)
++            result.extend(unparse(node.op, in_literal))
++            result.extend(unparse(node.right, in_literal))
+             return result
+         elif isinstance(node, ast.BitOr):
+             return [nodes.Text(' '), addnodes.desc_sig_punctuation('', '|'), nodes.Text(' ')]
+@@ -123,11 +128,15 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+             if node.value is Ellipsis:
+                 return [addnodes.desc_sig_punctuation('', "...")]
+             else:
+-                return [nodes.Text(node.value)]
++                # If we're in a Literal context, don't create a cross-reference
++                if in_literal:
++                    return [nodes.Text(str(node.value))]
++                else:
++                    return [nodes.Text(node.value)]
+         elif isinstance(node, ast.Expr):
+-            return unparse(node.value)
++            return unparse(node.value, in_literal)
+         elif isinstance(node, ast.Index):
+-            return unparse(node.value)
++            return unparse(node.value, in_literal)
+         elif isinstance(node, ast.List):
+             result = [addnodes.desc_sig_punctuation('', '[')]
+             if node.elts:
+@@ -135,26 +144,40 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+                 # last element of result if the for-loop was run at least
+                 # once
+                 for elem in node.elts:
+-                    result.extend(unparse(elem))
++                    result.extend(unparse(elem, in_literal))
+                     result.append(addnodes.desc_sig_punctuation('', ', '))
+                 result.pop()
+             result.append(addnodes.desc_sig_punctuation('', ']'))
+             return result
+         elif isinstance(node, ast.Module):
+-            return sum((unparse(e) for e in node.body), [])
++            return sum((unparse(e, in_literal) for e in node.body), [])
+         elif isinstance(node, ast.Name):
+-            return [nodes.Text(node.id)]
++            # If we're in a Literal context, don't create a cross-reference for names
++            # unless they are special names like None, True, False
++            if in_literal and node.id not in ('None', 'typing', 'Literal'):
++                return [nodes.Text(node.id)]
++            else:
++                return [nodes.Text(node.id)]
+         elif isinstance(node, ast.Subscript):
+-            result = unparse(node.value)
++            result = unparse(node.value, in_literal)
++            
++            # Check if this is a Literal type
++            is_literal = False
++            if (isinstance(node.value, ast.Name) and node.value.id == 'Literal') or \
++               (isinstance(node.value, ast.Attribute) and node.value.attr == 'Literal'):
++                is_literal = True
++                
+             result.append(addnodes.desc_sig_punctuation('', '['))
+-            result.extend(unparse(node.slice))
++            # Parse the slice with in_literal=True if this is a Literal
++            result.extend(unparse(node.slice, is_literal or in_literal))
+             result.append(addnodes.desc_sig_punctuation('', ']'))
++            
+             return result
+         elif isinstance(node, ast.Tuple):
+             if node.elts:
+                 result = []
+                 for elem in node.elts:
+-                    result.extend(unparse(elem))
++                    result.extend(unparse(elem, in_literal))
+                     result.append(addnodes.desc_sig_punctuation('', ', '))
+                 result.pop()
+             else:
+@@ -167,7 +190,11 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+                 if isinstance(node, ast.Ellipsis):
+                     return [addnodes.desc_sig_punctuation('', "...")]
+                 elif isinstance(node, ast.NameConstant):
+-                    return [nodes.Text(node.value)]
++                    # If we're in a Literal context, don't create a cross-reference
++                    if in_literal and node.value not in (None,):
++                        return [nodes.Text(str(node.value))]
++                    else:
++                        return [nodes.Text(node.value)]
+ 
+             raise SyntaxError  # unsupported syntax
+ 
+@@ -180,7 +207,12 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+         result = unparse(tree)
+         for i, node in enumerate(result):
+             if isinstance(node, nodes.Text) and node.strip():
+-                result[i] = type_to_xref(str(node), env)
++                # Skip creating cross-references for literal values like True, False, strings, and numbers
++                text = str(node)
++                if text in ('True', 'False') or text.isdigit() or \
++                   (text.startswith(("'", '"')) and text.endswith(("'", '"'))):
++                    continue
++                result[i] = type_to_xref(text, env)
+         return result
+     except SyntaxError:
+         return [type_to_xref(annotation, env)]

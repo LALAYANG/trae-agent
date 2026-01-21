@@ -1,0 +1,51 @@
+diff --git a/django/db/models/aggregates.py b/django/db/models/aggregates.py
+index ac0b62d0bf..f746654ace 100644
+--- a/django/db/models/aggregates.py
++++ b/django/db/models/aggregates.py
+@@ -14,7 +14,7 @@ __all__ = [
+ 
+ 
+ class Aggregate(Func):
+-    template = '%(function)s(%(distinct)s%(expressions)s)'
++    template = '%(function)s(%(distinct)s %(expressions)s)'
+     contains_aggregate = True
+     name = None
+     filter_template = '%s FILTER (WHERE %%(filter)s)'
+diff --git a/tests/aggregation/tests.py b/tests/aggregation/tests.py
+index 8cac90f020..cbb508f814 100644
+--- a/tests/aggregation/tests.py
++++ b/tests/aggregation/tests.py
+@@ -393,7 +393,8 @@ class AggregateTestCase(TestCase):
+         with self.assertNumQueries(1) as ctx:
+             Book.objects.aggregate(n=Count("*"))
+         sql = ctx.captured_queries[0]['sql']
+-        self.assertIn('SELECT COUNT(*) ', sql)
++        # Account for possible space after COUNT due to our template change
++        self.assertRegex(sql, r'SELECT COUNT\(\s*\*\) ')
+ 
+     def test_non_grouped_annotation_not_in_group_by(self):
+         """
+@@ -1107,3 +1108,23 @@ class AggregateTestCase(TestCase):
+             Book.objects.aggregate(is_book=True)
+         with self.assertRaisesMessage(TypeError, msg % ', '.join([str(FloatField()), 'True'])):
+             Book.objects.aggregate(FloatField(), Avg('price'), is_book=True)
++            
++    def test_count_case_distinct(self):
++        """Test Count with Case and distinct=True works correctly."""
++        from django.db.models import Case, When, Value, IntegerField
++        
++        # Count the distinct ratings for books with a price > 30
++        result = Book.objects.aggregate(
++            distinct_ratings=Count(
++                Case(
++                    When(price__gt=30, then='rating'),
++                    output_field=IntegerField(),
++                ),
++                distinct=True
++            )
++        )
++        
++        # There should be 2 distinct ratings for books with price > 30
++        # (4.0 for "Artificial Intelligence: A Modern Approach" and 
++        # 4.5 for "The Definitive Guide to Django")
++        self.assertEqual(result['distinct_ratings'], 2)

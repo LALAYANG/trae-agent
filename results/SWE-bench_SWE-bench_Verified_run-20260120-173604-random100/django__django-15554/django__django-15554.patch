@@ -1,0 +1,49 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 54f3258eac..cbde03cee8 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1570,7 +1570,22 @@ class Query(BaseExpression):
+         return target_clause
+ 
+     def add_filtered_relation(self, filtered_relation, alias):
++        # Store the alias
+         filtered_relation.alias = alias
++        
++        # Check if we already have a filtered relation with the same alias
++        # If so, we need to make sure we don't lose it
++        if alias in self._filtered_relations:
++            # We already have a filtered relation with this alias
++            # Store it with a unique key by adding a suffix
++            original_fr = self._filtered_relations[alias]
++            suffix = 1
++            new_key = f"{alias}_{suffix}"
++            while new_key in self._filtered_relations:
++                suffix += 1
++                new_key = f"{alias}_{suffix}"
++            self._filtered_relations[new_key] = original_fr
++        
+         lookups = dict(get_children_from_q(filtered_relation.condition))
+         relation_lookup_parts, relation_field_parts, _ = self.solve_lookup_type(
+             filtered_relation.relation_name
+@@ -1598,6 +1613,8 @@ class Query(BaseExpression):
+                         "relations deeper than the relation_name (got %r for "
+                         "%r)." % (lookup, filtered_relation.relation_name)
+                     )
++        
++        # Store the filtered relation in the dictionary
+         self._filtered_relations[filtered_relation.alias] = filtered_relation
+ 
+     def names_to_path(self, names, opts, allow_many=True, fail_on_missing=False):
+diff --git a/tests/filtered_relation/models.py b/tests/filtered_relation/models.py
+index d34a86305f..68b64b8a1e 100644
+--- a/tests/filtered_relation/models.py
++++ b/tests/filtered_relation/models.py
+@@ -38,6 +38,8 @@ class Book(models.Model):
+     editor = models.ForeignKey(Editor, models.CASCADE)
+     generic_author = GenericRelation(Author)
+     state = models.CharField(max_length=9, choices=STATES, default=AVAILABLE)
++    is_all = models.BooleanField(default=True)
++    zone = models.CharField(max_length=50, null=True, blank=True)
+ 
+ 
+ class Borrower(models.Model):

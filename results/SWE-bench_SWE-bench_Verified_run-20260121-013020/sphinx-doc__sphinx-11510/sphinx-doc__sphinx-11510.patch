@@ -1,0 +1,52 @@
+diff --git a/sphinx/directives/other.py b/sphinx/directives/other.py
+index 19f7c0a8d..44e2e3376 100644
+--- a/sphinx/directives/other.py
++++ b/sphinx/directives/other.py
+@@ -376,7 +376,46 @@ class Include(BaseInclude, SphinxDirective):
+         rel_filename, filename = self.env.relfn2path(self.arguments[0])
+         self.arguments[0] = filename
+         self.env.note_included(filename)
+-        return super().run()
++        
++        # Get the included file content and process it through source-read event
++        # before including it in the parent document
++        try:
++            with open(filename, 'r', encoding=self.state.document.settings.input_encoding) as f:
++                content = f.read()
++                
++            # Apply source-read event transformations to the included content
++            docname = rel_filename
++            if docname.endswith(tuple(self.config.source_suffix)):
++                for suffix in self.config.source_suffix:
++                    if docname.endswith(suffix):
++                        docname = docname[:-len(suffix)]
++                        break
++            
++            # Create a temporary file with the processed content
++            import tempfile
++            with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.rst', 
++                                            encoding=self.state.document.settings.input_encoding) as temp:
++                # Apply source-read event transformations
++                content_list = [content]
++                self.env.events.emit('source-read', docname, content_list)
++                temp.write(content_list[0])
++                temp_filename = temp.name
++                
++            # Replace the original filename with the temp file containing processed content
++            self.arguments[0] = temp_filename
++            result = super().run()
++            
++            # Clean up the temporary file
++            import os
++            os.unlink(temp_filename)
++            
++            return result
++            
++        except Exception as e:
++            logger.warning(f"Error processing included file {filename}: {e}")
++            # Fall back to standard include if there's an error
++            self.arguments[0] = filename
++            return super().run()
+ 
+ 
+ def setup(app: Sphinx) -> dict[str, Any]:

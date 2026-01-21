@@ -1,0 +1,57 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 9875a9f4b..c1ab3d5ed 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -82,8 +82,13 @@ class ModuleEntry(NamedTuple):
+ 
+ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xref:
+     """Convert a type string to a cross reference node."""
++    # Handle None as an object
+     if text == 'None':
+         reftype = 'obj'
++    # Handle literal values that shouldn't be treated as classes
++    elif text in ('True', 'False') or text.startswith(("'", '"')) or text.isdigit() or \
++         text == '...' or text == 'NotImplemented':
++        reftype = 'obj'
+     else:
+         reftype = 'class'
+ 
+@@ -121,7 +126,11 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+             return [nodes.Text(' '), addnodes.desc_sig_punctuation('', '|'), nodes.Text(' ')]
+         elif isinstance(node, ast.Constant):  # type: ignore
+             if node.value is Ellipsis:
++                # Use desc_sig_punctuation for ellipsis to maintain compatibility with tests
+                 return [addnodes.desc_sig_punctuation('', "...")]
++            elif isinstance(node.value, str):
++                # Mark string literals with a special class to identify them later
++                return [nodes.inline('', repr(node.value), classes=['string-literal'])]
+             else:
+                 return [nodes.Text(node.value)]
+         elif isinstance(node, ast.Expr):
+@@ -178,9 +187,25 @@ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Nod
+     try:
+         tree = ast_parse(annotation)
+         result = unparse(tree)
++        # Check if this is a Literal type annotation
++        is_literal = False
++        for i, node in enumerate(result):
++            if isinstance(node, nodes.Text) and str(node).strip() == 'Literal':
++                is_literal = True
++                break
++            
+         for i, node in enumerate(result):
++            # Skip nodes with special literal classes
++            if isinstance(node, nodes.inline) and 'string-literal' in node['classes']:
++                continue
++                
+             if isinstance(node, nodes.Text) and node.strip():
+-                result[i] = type_to_xref(str(node), env)
++                text = str(node)
++                # Don't create references for literal values in Literal[...] annotations
++                if is_literal and (text in ('True', 'False', 'None', 'NotImplemented', 'Ellipsis') or 
++                                  text.isdigit() or text == '...'):
++                    continue
++                result[i] = type_to_xref(text, env)
+         return result
+     except SyntaxError:
+         return [type_to_xref(annotation, env)]

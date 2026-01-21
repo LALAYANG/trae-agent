@@ -1,0 +1,175 @@
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 32b24ef1..431be8ad 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -196,7 +196,30 @@ class _LocIndexer:
+             # expand the indexer so we can handle Ellipsis
+             labels = indexing.expanded_indexer(key, self.data_array.ndim)
+             key = dict(zip(self.data_array.dims, labels))
+-        return self.data_array.sel(**key)
++        
++        # Special handling for dimension named 'method'
++        if 'method' in self.data_array.dims and 'method' in key:
++            # Get the method dimension value
++            method_value = key['method']
++            # Get the method dimension index
++            method_index = self.data_array.indexes['method']
++            # Find the position of the method value in the index
++            try:
++                method_pos = method_index.get_loc(method_value)
++            except KeyError:
++                raise KeyError(f"Label '{method_value}' not found in dimension 'method'")
++            
++            # Create a dictionary with integer indexing for the method dimension
++            isel_dict = {'method': method_pos}
++            # Add other dimensions from the key
++            for dim, label in key.items():
++                if dim != 'method':
++                    isel_dict[dim] = self.data_array.indexes[dim].get_loc(label)
++            
++            # Use isel which doesn't have the method parameter issue
++            return self.data_array.isel(isel_dict)
++        else:
++            return self.data_array.sel(**key)
+ 
+     def __setitem__(self, key, value) -> None:
+         if not utils.is_dict_like(key):
+@@ -1196,6 +1219,41 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.isel
+ 
+         """
++        # Special handling for 'method' dimension
++        if 'method' in self.dims and 'method' in indexers_kwargs:
++            # Create a copy of indexers_kwargs without modifying the original
++            method_value = indexers_kwargs.pop('method')
++            
++            # Get the method dimension index
++            method_index = self.indexes['method']
++            
++            # Find the position of the method value in the index
++            try:
++                method_pos = method_index.get_loc(method_value)
++            except KeyError:
++                raise KeyError(f"Label '{method_value}' not found in dimension 'method'")
++            
++            # Create a dictionary with integer indexing for the method dimension
++            isel_dict = {'method': method_pos}
++            
++            # Use the remaining indexers with sel to get the positions for other dimensions
++            if indexers is not None or indexers_kwargs:
++                # Create a temporary dataset without the method dimension
++                temp_array = self.isel(method=method_pos)
++                # Use sel on the temporary dataset
++                temp_array = temp_array.sel(
++                    indexers=indexers,
++                    drop=drop,
++                    method=method,
++                    tolerance=tolerance,
++                    **indexers_kwargs,
++                )
++                return temp_array
++            else:
++                # If there are no other indexers, just use isel with the method dimension
++                return self.isel(isel_dict, drop=drop)
++        
++        # Normal case
+         ds = self._to_temp_dataset().sel(
+             indexers=indexers,
+             drop=drop,
+diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py
+index dbac288c..792344b6 100644
+--- a/xarray/core/dataset.py
++++ b/xarray/core/dataset.py
+@@ -2227,10 +2227,41 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+         Dataset.isel
+         DataArray.sel
+         """
+-        indexers = either_dict_or_kwargs(indexers, indexers_kwargs, "sel")
+-        pos_indexers, new_indexes = remap_label_indexers(
+-            self, indexers=indexers, method=method, tolerance=tolerance
+-        )
++        # Special handling for 'method' dimension
++        if 'method' in self.dims and 'method' in indexers_kwargs:
++            # Create a copy of indexers_kwargs without modifying the original
++            indexers_kwargs_copy = dict(indexers_kwargs)
++            # Extract the method dimension value
++            method_value = indexers_kwargs_copy.pop('method')
++            # Create a dictionary with all indexers
++            if indexers is None:
++                all_indexers = indexers_kwargs_copy
++            else:
++                all_indexers = dict(indexers)
++                all_indexers.update(indexers_kwargs_copy)
++            
++            # Add the method dimension to the indexers dictionary
++            all_indexers['method'] = method_value
++            
++            # Get the position indexers for all dimensions except 'method'
++            all_indexers_except_method = {k: v for k, v in all_indexers.items() if k != 'method'}
++            pos_indexers, new_indexes = remap_label_indexers(
++                self, indexers=all_indexers_except_method, method=method, tolerance=tolerance
++            )
++            
++            # Handle the method dimension separately
++            try:
++                method_index = self.indexes['method']
++                method_pos = method_index.get_loc(method_value)
++                pos_indexers['method'] = method_pos
++            except KeyError:
++                raise KeyError(f"Label '{method_value}' not found in dimension 'method'")
++        else:
++            # Normal case
++            indexers = either_dict_or_kwargs(indexers, indexers_kwargs, "sel")
++            pos_indexers, new_indexes = remap_label_indexers(
++                self, indexers=indexers, method=method, tolerance=tolerance
++            )
+         result = self.isel(indexers=pos_indexers, drop=drop)
+         return result._overwrite_indexes(new_indexes)
+ 
+diff --git a/xarray/core/indexing.py b/xarray/core/indexing.py
+index 843feb04..2c135e08 100644
+--- a/xarray/core/indexing.py
++++ b/xarray/core/indexing.py
+@@ -113,6 +113,26 @@ def convert_label_indexer(index, label, index_name="", method=None, tolerance=No
+     """
+     new_index = None
+ 
++    # Special handling for dimension named 'method' to avoid confusion with the method parameter
++    if index_name == 'method':
++        # For a dimension named 'method', we need to handle the label directly without using the method parameter
++        if isinstance(label, slice):
++            # For slices, we need to use the slice_indexer method
++            indexer = index.slice_indexer(
++                _sanitize_slice_element(label.start),
++                _sanitize_slice_element(label.stop),
++                _sanitize_slice_element(label.step),
++            )
++            return indexer, new_index
++        else:
++            # For scalar values, use get_loc without the method parameter
++            try:
++                indexer = index.get_loc(label)
++                return indexer, new_index
++            except KeyError:
++                # If the exact label is not found, we need to raise a KeyError
++                raise KeyError(f"Label '{label}' not found in dimension 'method'")
++
+     if isinstance(label, slice):
+         if method is not None or tolerance is not None:
+             raise NotImplementedError(
+@@ -267,7 +287,14 @@ def remap_label_indexers(data_obj, indexers, method=None, tolerance=None):
+         else:
+             coords_dtype = data_obj.coords[dim].dtype
+             label = maybe_cast_to_coords_dtype(label, coords_dtype)
+-            idxr, new_idx = convert_label_indexer(index, label, dim, method, tolerance)
++            
++            # Special handling for dimension named 'method'
++            if dim == 'method':
++                # Use None as method parameter to avoid confusion with the dimension name
++                idxr, new_idx = convert_label_indexer(index, label, dim, None, tolerance)
++            else:
++                idxr, new_idx = convert_label_indexer(index, label, dim, method, tolerance)
++                
+             pos_indexers[dim] = idxr
+             if new_idx is not None:
+                 new_indexes[dim] = new_idx

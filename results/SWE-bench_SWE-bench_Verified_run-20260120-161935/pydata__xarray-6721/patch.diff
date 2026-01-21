@@ -1,0 +1,32 @@
+diff --git a/xarray/core/common.py b/xarray/core/common.py
+index 3c328f42..daeb95ed 100644
+--- a/xarray/core/common.py
++++ b/xarray/core/common.py
+@@ -2023,7 +2023,26 @@ def get_chunksizes(
+ 
+     chunks: dict[Any, tuple[int, ...]] = {}
+     for v in variables:
+-        if hasattr(v.data, "chunks"):
++        # First check if chunks info is in the encoding to avoid loading data
++        if "chunks" in v.encoding:
++            # Get dimensions and chunks from encoding
++            dims = v.dims
++            encoding_chunks = v.encoding["chunks"]
++            
++            # If encoding chunks is an integer, expand it to a tuple
++            if isinstance(encoding_chunks, int):
++                encoding_chunks = (encoding_chunks,) * len(dims)
++                
++            # Create chunksizes mapping from dims and encoding chunks
++            for dim, size in zip(dims, encoding_chunks):
++                if dim in chunks and size != chunks[dim]:
++                    raise ValueError(
++                        f"Object has inconsistent chunks along dimension {dim}. "
++                        "This can be fixed by calling unify_chunks()."
++                    )
++                chunks[dim] = size
++        # Fall back to checking data.chunks if encoding doesn't have chunks info
++        elif hasattr(v.data, "chunks"):
+             for dim, c in v.chunksizes.items():
+                 if dim in chunks and c != chunks[dim]:
+                     raise ValueError(

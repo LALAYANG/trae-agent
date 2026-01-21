@@ -1,0 +1,123 @@
+diff --git a/django/contrib/admin/options.py b/django/contrib/admin/options.py
+index 880a2cc17b..642cc28700 100644
+--- a/django/contrib/admin/options.py
++++ b/django/contrib/admin/options.py
+@@ -2030,6 +2030,17 @@ class InlineModelAdmin(BaseModelAdmin):
+         # default.
+         exclude = exclude or None
+         can_delete = self.can_delete and self.has_delete_permission(request, obj)
++        # If user only has view permission, set can_delete to False and max_num to 0
++        # to prevent adding or deleting inline objects
++        has_view_only = self.has_view_permission(request, obj) and not self.has_change_permission(request, obj)
++        if has_view_only:
++            can_delete = False
++            max_num = 0
++            extra = 0
++        else:
++            max_num = self.get_max_num(request, obj, **kwargs)
++            extra = self.get_extra(request, obj, **kwargs)
++            
+         defaults = {
+             'form': self.form,
+             'formset': self.formset,
+@@ -2037,9 +2048,9 @@ class InlineModelAdmin(BaseModelAdmin):
+             'fields': fields,
+             'exclude': exclude,
+             'formfield_callback': partial(self.formfield_for_dbfield, request=request),
+-            'extra': self.get_extra(request, obj, **kwargs),
++            'extra': extra,
+             'min_num': self.get_min_num(request, obj, **kwargs),
+-            'max_num': self.get_max_num(request, obj, **kwargs),
++            'max_num': max_num,
+             'can_delete': can_delete,
+             **kwargs,
+         }
+@@ -2082,6 +2093,16 @@ class InlineModelAdmin(BaseModelAdmin):
+                                 "%(related_objects)s")
+                         raise ValidationError(msg, code='deleting_protected', params=params)
+ 
++            def __init__(self, *args, **kwargs):
++                super().__init__(*args, **kwargs)
++                # Make all fields read-only if user only has view permission
++                has_view_only = self.instance._state.adding is False and not can_change
++                if has_view_only:
++                    for field_name in self.fields:
++                        if field_name != DELETION_FIELD_NAME:  # Skip the deletion field
++                            self.fields[field_name].disabled = True
++                            self.fields[field_name].widget.attrs['readonly'] = True
++
+             def is_valid(self):
+                 result = super().is_valid()
+                 self.hand_clean_DELETE()
+@@ -2094,6 +2115,18 @@ class InlineModelAdmin(BaseModelAdmin):
+                 if not can_add and self.instance._state.adding:
+                     return False
+                 return super().has_changed()
++                
++            def clean(self):
++                cleaned_data = super().clean()
++                # Prevent modifications if user only has view permission
++                has_view_only = self.instance._state.adding is False and not can_change
++                if has_view_only:
++                    if self._meta.model._meta.auto_created:  # For M2M through models
++                        # Restore original values for all fields
++                        for field_name, field in self.fields.items():
++                            if field_name != DELETION_FIELD_NAME and field_name in self.initial:
++                                cleaned_data[field_name] = self.initial[field_name]
++                return cleaned_data
+ 
+         defaults['form'] = DeleteProtectedModelForm
+ 
+diff --git a/tests/admin_inlines/admin.py b/tests/admin_inlines/admin.py
+index b5f343a55b..fc05cb4088 100644
+--- a/tests/admin_inlines/admin.py
++++ b/tests/admin_inlines/admin.py
+@@ -7,8 +7,8 @@ from .models import (
+     Consigliere, EditablePKBook, ExtraTerrestrial, Fashionista, Holder,
+     Holder2, Holder3, Holder4, Inner, Inner2, Inner3, Inner4Stacked,
+     Inner4Tabular, NonAutoPKBook, NonAutoPKBookChild, Novel,
+-    NovelReadonlyChapter, ParentModelWithCustomPk, Poll, Profile,
+-    ProfileCollection, Question, ReadOnlyInline, ShoppingWeakness, Sighting,
++    NovelReadonlyChapter, ParentModelWithCustomPk, Photo, Poll, Profile,
++    ProfileCollection, Question, ReadOnlyInline, Report, ShoppingWeakness, Sighting,
+     SomeChildModel, SomeParentModel, SottoCapo, Title, TitleCollection,
+ )
+ 
+@@ -257,3 +257,15 @@ site.register(BinaryTree, inlines=[BinaryTreeAdmin])
+ site.register(ExtraTerrestrial, inlines=[SightingInline])
+ site.register(SomeParentModel, inlines=[SomeChildModelInline])
+ site.register([Question, Inner4Stacked, Inner4Tabular])
++
++# Admin for testing view-only permissions with ManyToManyField inlines
++class ReportPhotoInlineModelAdmin(admin.TabularInline):
++    model = Report.photos.through
++    show_change_link = True
++
++class ReportAdmin(admin.ModelAdmin):
++    inlines = [ReportPhotoInlineModelAdmin]
++    exclude = ('photos',)
++
++site.register(Report, ReportAdmin)
++site.register(Photo)
+diff --git a/tests/admin_inlines/models.py b/tests/admin_inlines/models.py
+index 38b2999f79..dd459cdbd7 100644
+--- a/tests/admin_inlines/models.py
++++ b/tests/admin_inlines/models.py
+@@ -268,3 +268,17 @@ class Profile(models.Model):
+     collection = models.ForeignKey(ProfileCollection, models.SET_NULL, blank=True, null=True)
+     first_name = models.CharField(max_length=100)
+     last_name = models.CharField(max_length=100)
++
++# Models for testing view-only permissions with ManyToManyField inlines
++class Photo(models.Model):
++    name = models.CharField(max_length=100, default='Photo')
++
++    def __str__(self):
++        return self.name or 'Photo %s' % self.pk
++
++class Report(models.Model):
++    name = models.CharField(max_length=100, default='Report')
++    photos = models.ManyToManyField(Photo)
++
++    def __str__(self):
++        return self.name or 'Report %s' % self.pk

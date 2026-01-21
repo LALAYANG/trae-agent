@@ -1,0 +1,110 @@
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index 2b59dd301a..d8d80aa094 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -552,11 +552,17 @@ class ResolvedOuterRef(F):
+     """
+     contains_aggregate = False
+ 
+-    def as_sql(self, *args, **kwargs):
+-        raise ValueError(
+-            'This queryset contains a reference to an outer query and may '
+-            'only be used in a subquery.'
+-        )
++    def as_sql(self, compiler, connection, **kwargs):
++        # Check if we're in a negated context (exclude() or ~Q())
++        # If so, we need to handle OuterRef differently
++        if hasattr(compiler, 'query') and getattr(compiler.query, 'negated_subquery', False):
++            # In a negated context, use the parent F class's as_sql method
++            return super().as_sql(compiler, connection, **kwargs)
++        else:
++            raise ValueError(
++                'This queryset contains a reference to an outer query and may '
++                'only be used in a subquery.'
++            )
+ 
+     def relabeled_clone(self, relabels):
+         return self
+@@ -1058,7 +1064,22 @@ class Subquery(Expression):
+     def as_sql(self, compiler, connection, template=None, **extra_context):
+         connection.ops.check_expression_support(self)
+         template_params = {**self.extra, **extra_context}
+-        subquery_sql, sql_params = self.query.as_sql(compiler, connection)
++        
++        # Check if we're in a negated context (exclude() or ~Q())
++        # If so, we need to handle OuterRef differently
++        is_negated = False
++        if hasattr(compiler, 'where') and hasattr(compiler.where, 'negated'):
++            is_negated = compiler.where.negated
++        
++        # Clone the query to avoid modifying the original
++        query = self.query.clone()
++        
++        # If we're in a negated context, handle OuterRef specially
++        if is_negated:
++            # Mark the query as being used in a negated context
++            query.negated_subquery = True
++            
++        subquery_sql, sql_params = query.as_sql(compiler, connection)
+         template_params['subquery'] = subquery_sql[1:-1]
+ 
+         template = template or template_params.get('template', self.template)
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 35f3c5e1ea..80c1c23eb6 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1355,6 +1355,11 @@ class Query(BaseExpression):
+         connector = q_object.connector
+         current_negated = current_negated ^ q_object.negated
+         branch_negated = branch_negated or q_object.negated
++        
++        # Set a flag on the query to indicate if we're in a negated context
++        # This will help OuterRef handle negated contexts properly
++        self.negated_subquery = current_negated
++        
+         target_clause = self.where_class(connector=connector,
+                                          negated=q_object.negated)
+         joinpromoter = JoinPromoter(q_object.connector, len(q_object.children), current_negated)
+diff --git a/tests/queries/test_qs_combinators.py b/tests/queries/test_qs_combinators.py
+index 668d5e6ad6..240f2403cc 100644
+--- a/tests/queries/test_qs_combinators.py
++++ b/tests/queries/test_qs_combinators.py
+@@ -1,9 +1,9 @@
+ from django.db import connection
+-from django.db.models import Exists, F, IntegerField, OuterRef, Value
++from django.db.models import Exists, F, IntegerField, OuterRef, Value, Q
+ from django.db.utils import DatabaseError, NotSupportedError
+ from django.test import TestCase, skipIfDBFeature, skipUnlessDBFeature
+ 
+-from .models import Number, ReservedName
++from .models import Number, ReservedName, Item
+ 
+ 
+ @skipUnlessDBFeature('supports_select_union')
+@@ -285,3 +285,26 @@ class QuerySetSetOperationTests(TestCase):
+                         msg % (operation, combinator),
+                     ):
+                         getattr(getattr(qs, combinator)(qs), operation)()
++                        
++    def test_exists_exclude(self):
++        # filter()
++        qs = Number.objects.annotate(
++            foo=Exists(
++                Item.objects.filter(tags__category_id=OuterRef('pk'))
++            )
++        ).filter(foo=True)
++        print(qs) # works
++        # exclude()
++        qs = Number.objects.annotate(
++            foo=Exists(
++                Item.objects.exclude(tags__category_id=OuterRef('pk'))
++            )
++        ).filter(foo=True)
++        print(qs) # crashes
++        # filter(~Q())
++        qs = Number.objects.annotate(
++            foo=Exists(
++                Item.objects.filter(~Q(tags__category_id=OuterRef('pk')))
++            )
++        ).filter(foo=True)
++        print(qs) # crashes

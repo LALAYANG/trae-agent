@@ -1,0 +1,117 @@
+diff --git a/doc/usage/builders/index.rst b/doc/usage/builders/index.rst
+index db6706944..401980da6 100644
+--- a/doc/usage/builders/index.rst
++++ b/doc/usage/builders/index.rst
+@@ -431,6 +431,9 @@ name is ``rinoh``. Refer to the `rinohtype manual`_ for details.
+    This builder scans all documents for external links, tries to open them with
+    ``requests``, and writes an overview which ones are broken and redirected to
+    standard output and to :file:`output.txt` in the output directory.
++   
++   It also checks for local links to documents and targets that do not exist,
++   and reports them as broken links.
+ 
+    .. autoattribute:: name
+ 
+@@ -439,8 +442,18 @@ name is ``rinoh``. Refer to the `rinohtype manual`_ for details.
+    .. autoattribute:: supported_image_types
+ 
+    .. versionchanged:: 1.5
+-
+       Since Sphinx-1.5, the linkcheck builder comes to use requests module.
++      
++   .. versionchanged:: 1.7.7
++      Since Sphinx-1.7.7, the linkcheck builder also checks local links to
++      documents and targets.
++      
++   .. confval:: linkcheck_locallinks
++      
++      This config value (a boolean) determines if the linkcheck builder checks
++      local links to documents and targets. ``True`` by default.
++      
++      .. versionadded:: 1.7.7
+ 
+ .. module:: sphinx.builders.xml
+ .. class:: XMLBuilder
+diff --git a/sphinx/builders/linkcheck.py b/sphinx/builders/linkcheck.py
+index dd5317087..67c37c176 100644
+--- a/sphinx/builders/linkcheck.py
++++ b/sphinx/builders/linkcheck.py
+@@ -99,6 +99,9 @@ class CheckExternalLinksBuilder(Builder):
+         # create JSON output file
+         open(path.join(self.outdir, 'output.json'), 'w').close()
+ 
++        # Store a reference to the environment for checking local links
++        self.env = self.env
++
+         # create queues and worker threads
+         self.wqueue = queue.Queue()  # type: queue.Queue
+         self.rqueue = queue.Queue()  # type: queue.Queue
+@@ -213,6 +216,22 @@ class CheckExternalLinksBuilder(Builder):
+             if len(uri) == 0 or uri.startswith(('#', 'mailto:', 'ftp:')):
+                 return 'unchecked', '', 0
+             elif not uri.startswith(('http:', 'https:')):
++                # Check if this is a local reference to a document
++                # that exists in the documentation
++                if self.app.config.linkcheck_locallinks and self.env and not uri.startswith('/'):
++                    # Check if the URI exists as a document or as a target
++                    if uri in self.env.all_docs:
++                        return 'working', '', 0
++                    
++                    # Check if it's a reference to a target in any document
++                    target_found = False
++                    if uri in self.env.get_domain('std').data['labels']:
++                        target_found = True
++                    
++                    if target_found:
++                        return 'working', '', 0
++                    else:
++                        return 'broken', __('Target not found: %s') % uri, 0
+                 return 'local', '', 0
+             elif uri in self.good:
+                 return 'working', 'old', 0
+@@ -365,6 +384,8 @@ def setup(app: Sphinx) -> Dict[str, Any]:
+     # Anchors starting with ! are ignored since they are
+     # commonly used for dynamic pages
+     app.add_config_value('linkcheck_anchors_ignore', ["^!"], None)
++    # Check local links too, not just external links
++    app.add_config_value('linkcheck_locallinks', True, None)
+ 
+     return {
+         'version': 'builtin',
+diff --git a/tests/test_build_linkcheck.py b/tests/test_build_linkcheck.py
+index d1fec550f..e62bb3993 100644
+--- a/tests/test_build_linkcheck.py
++++ b/tests/test_build_linkcheck.py
+@@ -157,3 +157,32 @@ def test_linkcheck_request_headers(app, status, warning):
+                 assert headers["X-Secret"] == "open sesami"
+             else:
+                 assert headers["Accept"] == "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8"
++
++
++@pytest.mark.sphinx('linkcheck', testroot='linkcheck-locallinks', freshenv=True)
++def test_locallinks(app, status, warning):
++    app.builder.build_all()
++
++    assert (app.outdir / 'output.txt').exists()
++    content = (app.outdir / 'output.txt').read_text()
++
++    # The valid local link to page1 should not be in the output
++    assert "page1" not in content
++    # The invalid local link to nonexistent should be in the output
++    assert "nonexistent" in content
++    assert "Target not found" in content
++
++
++@pytest.mark.sphinx(
++    'linkcheck', testroot='linkcheck-locallinks', freshenv=True,
++    confoverrides={'linkcheck_locallinks': False})
++def test_locallinks_disabled(app, status, warning):
++    app.builder.build_all()
++
++    assert (app.outdir / 'output.txt').exists()
++    content = (app.outdir / 'output.txt').read_text()
++
++    # With locallinks disabled, we should still see the links but they'll be marked as 'local'
++    # instead of 'broken', and won't have the "Target not found" message
++    assert "nonexistent" in content
++    assert "Target not found" not in content

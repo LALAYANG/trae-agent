@@ -1,0 +1,52 @@
+diff --git a/django/forms/boundfield.py b/django/forms/boundfield.py
+index 2ff8b0ee26..8d9086fa76 100644
+--- a/django/forms/boundfield.py
++++ b/django/forms/boundfield.py
+@@ -277,6 +277,8 @@ class BoundWidget:
+ 
+     @property
+     def id_for_label(self):
++        if 'attrs' in self.data and 'id' in self.data['attrs']:
++            return self.data['attrs']['id']
+         return 'id_%s_%s' % (self.data['name'], self.data['index'])
+ 
+     @property
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+index f3ee64ceda..016b9cbaa5 100644
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -3202,6 +3202,34 @@ Good luck picking a username that doesn&#x27;t already exist.</p>
+         self.assertEqual(form['field'].id_for_label, 'myCustomID')
+         self.assertEqual(form['field_none'].id_for_label, 'id_field_none')
+ 
++    def test_boundwidget_id_for_label_uses_attrs_id(self):
++        """
++        BoundWidget.id_for_label uses the ID from the widget's attrs if available,
++        particularly for CheckboxSelectMultiple and other widgets with subwidgets.
++        """
++        class SomeForm(Form):
++            CHOICES = [
++                ('option1', 'Option 1'),
++                ('option2', 'Option 2'),
++            ]
++            checkboxes = MultipleChoiceField(
++                choices=CHOICES,
++                widget=CheckboxSelectMultiple(attrs={'id': 'custom_id'}),
++            )
++
++        form = SomeForm()
++        bound_field = form['checkboxes']
++        
++        # Get the first subwidget (checkbox)
++        subwidget = bound_field.subwidgets[0]
++        
++        # The ID should use the custom ID from widget attrs
++        self.assertEqual(subwidget.id_for_label, 'custom_id_0')
++        
++        # The second subwidget should also use the custom ID with its index
++        subwidget = bound_field.subwidgets[1]
++        self.assertEqual(subwidget.id_for_label, 'custom_id_1')
++
+     def test_boundfield_widget_type(self):
+         class SomeForm(Form):
+             first_name = CharField()

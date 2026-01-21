@@ -1,0 +1,23 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 5035ce2ab..f4e08c0b0 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -9,6 +9,7 @@
+ """
+ 
+ import builtins
++import enum
+ import inspect
+ import re
+ import sys
+@@ -218,7 +219,9 @@ def _parse_arglist(arglist: str, env: BuildEnvironment = None) -> addnodes.desc_
+                 node += nodes.Text(' ')
+             else:
+                 node += addnodes.desc_sig_operator('', '=')
+-            node += nodes.inline('', param.default, classes=['default_value'],
++            # Use str() for Enum values to get a cleaner representation (MyEnum.ValueA instead of <MyEnum.ValueA: 10>)
++            default_value = str(param.default) if isinstance(param.default, enum.Enum) else param.default
++            node += nodes.inline('', default_value, classes=['default_value'],
+                                  support_smartquotes=False)
+ 
+         params += node

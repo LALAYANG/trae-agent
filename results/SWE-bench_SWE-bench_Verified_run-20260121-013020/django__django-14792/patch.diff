@@ -1,0 +1,32 @@
+diff --git a/django/db/backends/postgresql/operations.py b/django/db/backends/postgresql/operations.py
+index 8d19872bea..9555723804 100644
+--- a/django/db/backends/postgresql/operations.py
++++ b/django/db/backends/postgresql/operations.py
+@@ -44,7 +44,26 @@ class DatabaseOperations(BaseDatabaseOperations):
+         return "DATE_TRUNC('%s', %s)" % (lookup_type, field_name)
+ 
+     def _prepare_tzname_delta(self, tzname):
+-        if '+' in tzname:
++        """
++        Prepare a timezone name for use in a PostgreSQL query.
++        
++        In PostgreSQL, AT TIME ZONE reverses the sign of the offset for the time zone,
++        so we need to reverse the sign of the offset in the timezone name.
++        
++        However, the Etc/GMT timezone names in the IANA database already have
++        reversed signs (Etc/GMT-X means UTC+X and Etc/GMT+X means UTC-X), so
++        we need to preserve these as-is.
++        
++        This handles a change in Django 3.2 where timezone._get_timezone_name()
++        returns the full timezone name (e.g., "Etc/GMT-10") instead of just the
++        offset (e.g., "+10") as it did in Django 3.1.
++        """
++        if tzname.startswith('Etc/GMT'):
++            # The sign in Etc/GMT zones is reversed compared to standard notation
++            # Etc/GMT-X means UTC+X and Etc/GMT+X means UTC-X
++            # We need to preserve this notation for PostgreSQL
++            return tzname
++        elif '+' in tzname:
+             return tzname.replace('+', '-')
+         elif '-' in tzname:
+             return tzname.replace('-', '+')

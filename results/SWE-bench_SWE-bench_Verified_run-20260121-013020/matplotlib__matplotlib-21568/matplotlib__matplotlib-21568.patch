@@ -1,0 +1,77 @@
+diff --git a/lib/matplotlib/dates.py b/lib/matplotlib/dates.py
+index 0766156d64..b0207594de 100644
+--- a/lib/matplotlib/dates.py
++++ b/lib/matplotlib/dates.py
+@@ -592,13 +592,21 @@ def drange(dstart, dend, delta):
+ 
+ 
+ def _wrap_in_tex(text):
+-    p = r'([a-zA-Z]+)'
+-    ret_text = re.sub(p, r'}$\1$\\mathdefault{', text)
+-
+-    # Braces ensure dashes are not spaced like binary operators.
+-    ret_text = '$\\mathdefault{'+ret_text.replace('-', '{-}')+'}$'
+-    ret_text = ret_text.replace('$\\mathdefault{}$', '')
+-    return ret_text
++    # Check if the text is a datetime format (contains mostly digits and colons)
++    # This is a heuristic to detect datetime strings
++    if re.match(r'^[0-9:. -]+$', text):
++        # For datetime strings, use the simpler wrapping to preserve spacing
++        # Braces ensure dashes are not spaced like binary operators.
++        return '$\\mathdefault{' + text.replace('-', '{-}') + '}$'
++    else:
++        # For other text, use the more complex wrapping that handles alphabetic parts
++        p = r'([a-zA-Z]+)'
++        ret_text = re.sub(p, r'}$\1$\\mathdefault{', text)
++
++        # Braces ensure dashes are not spaced like binary operators.
++        ret_text = '$\\mathdefault{'+ret_text.replace('-', '{-}')+'}$'
++        ret_text = ret_text.replace('$\\mathdefault{}$', '')
++        return ret_text
+ 
+ 
+ ## date tickers and formatters ###
+diff --git a/lib/matplotlib/tests/test_dates.py b/lib/matplotlib/tests/test_dates.py
+index 96a3db1730..dc5647ad2f 100644
+--- a/lib/matplotlib/tests/test_dates.py
++++ b/lib/matplotlib/tests/test_dates.py
+@@ -633,6 +633,39 @@ def test_concise_formatter_usetex(t_delta, expected):
+     assert formatter.format_ticks(locator()) == expected
+ 
+ 
++def test_datetime_usetex_wrapping():
++    """Test that datetime strings are wrapped correctly in TeX mode."""
++    from matplotlib.dates import _wrap_in_tex
++    
++    # Test datetime strings (should use simple wrapping)
++    datetime_strings = [
++        "00:00", 
++        "00:01", 
++        "12:30", 
++        "2020-01-01",
++        "01/01/2020 00:00:00"
++    ]
++    
++    for text in datetime_strings:
++        wrapped = _wrap_in_tex(text)
++        # Simple wrapping should produce a single \mathdefault command
++        expected = f'$\\mathdefault{{{text.replace("-", "{-}")}}}$'
++        assert wrapped == expected, f"Datetime string '{text}' not wrapped correctly"
++    
++    # Test non-datetime strings (should use complex wrapping)
++    non_datetime_strings = [
++        "Jan 2020",
++        "February",
++        "Monday"
++    ]
++    
++    for text in non_datetime_strings:
++        wrapped = _wrap_in_tex(text)
++        # Should not be wrapped with the simple method
++        simple_wrap = f'$\\mathdefault{{{text.replace("-", "{-}")}}}$'
++        assert wrapped != simple_wrap, f"Non-datetime string '{text}' should not use simple wrapping"
++
++
+ def test_concise_formatter_formats():
+     formats = ['%Y', '%m/%Y', 'day: %d',
+                '%H hr %M min', '%H hr %M min', '%S.%f sec']

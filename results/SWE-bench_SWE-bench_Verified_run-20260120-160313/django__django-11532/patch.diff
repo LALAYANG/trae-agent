@@ -1,0 +1,74 @@
+diff --git a/django/core/mail/message.py b/django/core/mail/message.py
+index e393b4cf5c..ed33a6d75a 100644
+--- a/django/core/mail/message.py
++++ b/django/core/mail/message.py
+@@ -257,7 +257,9 @@ class EmailMessage:
+             msg['Date'] = formatdate(localtime=settings.EMAIL_USE_LOCALTIME)
+         if 'message-id' not in header_names:
+             # Use cached DNS_NAME for performance
+-            msg['Message-ID'] = make_msgid(domain=DNS_NAME)
++            # Use ASCII-only domain name (IDNA/punycode if needed) to ensure
++            # compatibility with non-Unicode encodings
++            msg['Message-ID'] = make_msgid(domain=DNS_NAME.get_ascii_fqdn())
+         for name, value in self.extra_headers.items():
+             if name.lower() != 'from':  # From is already handled
+                 msg[name] = value
+diff --git a/django/core/mail/utils.py b/django/core/mail/utils.py
+index d18dfe4667..97fd39b547 100644
+--- a/django/core/mail/utils.py
++++ b/django/core/mail/utils.py
+@@ -15,6 +15,21 @@ class CachedDnsName:
+         if not hasattr(self, '_fqdn'):
+             self._fqdn = socket.getfqdn()
+         return self._fqdn
++    
++    def get_ascii_fqdn(self):
++        """
++        Return ASCII-only FQDN by converting domain to IDNA/punycode if needed.
++        This is used for email Message-ID generation to ensure compatibility
++        with non-Unicode encodings.
++        """
++        fqdn = self.get_fqdn()
++        try:
++            # Try encoding to ASCII to check if it's already ASCII-only
++            fqdn.encode('ascii')
++            return fqdn
++        except UnicodeEncodeError:
++            # Convert to IDNA/punycode if it contains non-ASCII characters
++            return fqdn.encode('idna').decode('ascii')
+ 
+ 
+ DNS_NAME = CachedDnsName()
+diff --git a/tests/mail/tests.py b/tests/mail/tests.py
+index 15593dc3f7..f0cd234ecf 100644
+--- a/tests/mail/tests.py
++++ b/tests/mail/tests.py
+@@ -382,6 +382,28 @@ class MailTests(HeadersCheckMixin, SimpleTestCase):
+             ('To', 'other@example.com')})
+         self.assertEqual(message.get_payload(), 'Firstname S=FCrname is a great guy.')
+ 
++    def test_unicode_dns_non_unicode_encoding(self):
++        """
++        Regression for #11532 - When the computer hostname contains non-ASCII
++        characters and email encoding is non-unicode, ensure the Message-ID
++        header is properly encoded using IDNA/punycode.
++        """
++        from unittest.mock import patch
++        from django.core.mail.utils import DNS_NAME
++        
++        # Test with a non-ASCII domain name
++        non_ascii_domain = "正宗"
++        
++        with patch.object(DNS_NAME, 'get_fqdn', return_value=non_ascii_domain):
++            email = EmailMessage('Subject', 'Content', 'from@example.com', ['to@example.com'])
++            email.encoding = 'iso-8859-1'
++            message = email.message()
++            
++            # Check that the Message-ID contains the punycode version of the domain
++            msgid = message['Message-ID']
++            self.assertIn('xn--', msgid, "Punycode domain prefix not found in Message-ID")
++            self.assertNotIn(non_ascii_domain, msgid, "Original non-ASCII domain found in Message-ID")
++
+         # Make sure MIME attachments also works correctly with other encodings than utf-8
+         text_content = 'Firstname Sürname is a great guy.'
+         html_content = '<p>Firstname Sürname is a <strong>great</strong> guy.</p>'

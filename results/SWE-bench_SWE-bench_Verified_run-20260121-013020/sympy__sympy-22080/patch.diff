@@ -1,0 +1,38 @@
+diff --git a/sympy/printing/pycode.py b/sympy/printing/pycode.py
+index b669a2c783..71e36316bd 100644
+--- a/sympy/printing/pycode.py
++++ b/sympy/printing/pycode.py
+@@ -234,7 +234,7 @@ def _print_ComplexInfinity(self, expr):
+ 
+     def _print_Mod(self, expr):
+         PREC = precedence(expr)
+-        return ('{} % {}'.format(*map(lambda x: self.parenthesize(x, PREC), expr.args)))
++        return ('({} % {})'.format(*map(lambda x: self.parenthesize(x, PREC), expr.args)))
+ 
+     def _print_Piecewise(self, expr):
+         result = []
+diff --git a/sympy/utilities/tests/test_lambdify.py b/sympy/utilities/tests/test_lambdify.py
+index e25986b4a0..4bd32346a1 100644
+--- a/sympy/utilities/tests/test_lambdify.py
++++ b/sympy/utilities/tests/test_lambdify.py
+@@ -1496,3 +1496,20 @@ def assertAllClose(self, result, *, abstol=1e-15, reltol=1e-15):
+             f = case.lambdify(cse=cse)
+             result = f(*case.num_args)
+             case.assertAllClose(result)
++
++def test_mod_operator_precedence():
++    """Test that Mod operator precedence is correct with modules=[]."""
++    from sympy import Mod
++    x, y = symbols('x y')
++    
++    # Test unary minus
++    expr1 = -Mod(x, y)
++    f1 = lambdify([x, y], expr1)
++    g1 = lambdify([x, y], expr1, modules=[])
++    assert f1(3, 7) == g1(3, 7) == -3
++    
++    # Test multiplication
++    expr2 = 2*Mod(x, y)
++    f2 = lambdify([x, y], expr2)
++    g2 = lambdify([x, y], expr2, modules=[])
++    assert f2(3, 7) == g2(3, 7) == 6

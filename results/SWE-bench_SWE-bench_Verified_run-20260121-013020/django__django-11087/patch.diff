@@ -1,0 +1,25 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index 3a462f1c4c..147a356cc4 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -232,9 +232,18 @@ class Collector:
+         """
+         Get a QuerySet of objects related to `objs` via the relation `related`.
+         """
+-        return related.related_model._base_manager.using(self.using).filter(
++        related_model = related.related_model
++        related_fields = related_model._meta.concrete_fields
++        fields = [f.name for f in related_fields if f.primary_key or f.unique]
++        if not fields:
++            fields = [f.name for f in related_fields if not f.null and not f.blank and not f.has_default()]
++        if not fields:
++            return related_model._base_manager.using(self.using).filter(
++                **{"%s__in" % related.field.name: objs}
++            )
++        return related_model._base_manager.using(self.using).filter(
+             **{"%s__in" % related.field.name: objs}
+-        )
++        ).only(*fields)
+ 
+     def instances_with_model(self):
+         for model, instances in self.data.items():

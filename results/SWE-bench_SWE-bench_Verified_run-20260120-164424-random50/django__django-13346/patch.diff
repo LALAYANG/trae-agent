@@ -1,0 +1,107 @@
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index fafc1beee8..9b718fb5ba 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -1,5 +1,6 @@
+ import json
+ 
++from django.core.exceptions import EmptyResultSet
+ from django import forms
+ from django.core import checks, exceptions
+ from django.db import NotSupportedError, connections, router
+@@ -496,6 +497,95 @@ KeyTransform.register_lookup(KeyTransformGt)
+ KeyTransform.register_lookup(KeyTransformGte)
+ 
+ 
++class KeyTransformIn(lookups.In):
++    lookup_name = 'in'
++    
++    def as_sqlite(self, compiler, connection):
++        # Get the lhs SQL
++        lhs_sql, lhs_params = self.process_lhs(compiler, connection)
++        
++        # Process each value in the IN list
++        values = []
++        for value in self.rhs:
++            if value is None:
++                continue  # Skip None values
++            values.append(value)
++        
++        if not values:
++            from django.core.exceptions import EmptyResultSet
++            raise EmptyResultSet
++        
++        # Build a list of OR conditions
++        or_conditions = []
++        params = list(lhs_params)
++        
++        for value in values:
++            or_conditions.append(f"{lhs_sql} = JSON_EXTRACT({value}, '$')")
++        
++        # Join the conditions with OR
++        sql = '(' + ' OR '.join(or_conditions) + ')'
++        
++        return sql, params
++        
++    def as_mysql(self, compiler, connection):
++        # Get the lhs SQL
++        lhs_sql, lhs_params = self.process_lhs(compiler, connection)
++        
++        # Process each value in the IN list
++        values = []
++        for value in self.rhs:
++            if value is None:
++                continue  # Skip None values
++            values.append(value)
++        
++        if not values:
++            from django.core.exceptions import EmptyResultSet
++            raise EmptyResultSet
++        
++        # Build a list of OR conditions
++        or_conditions = []
++        params = list(lhs_params)
++        
++        for value in values:
++            or_conditions.append(f"{lhs_sql} = JSON_EXTRACT({value}, '$')")
++        
++        # Join the conditions with OR
++        sql = '(' + ' OR '.join(or_conditions) + ')'
++        
++        return sql, params
++        
++    def as_oracle(self, compiler, connection):
++        # Get the lhs SQL
++        lhs_sql, lhs_params = self.process_lhs(compiler, connection)
++        
++        # Process each value in the IN list
++        values = []
++        for value in self.rhs:
++            if value is None:
++                continue  # Skip None values
++            values.append(value)
++        
++        if not values:
++            from django.core.exceptions import EmptyResultSet
++            raise EmptyResultSet
++        
++        # Build a list of OR conditions
++        or_conditions = []
++        params = list(lhs_params)
++        
++        for value in values:
++            function = 'JSON_QUERY' if isinstance(value, (list, dict)) else 'JSON_VALUE'
++            or_conditions.append(f"{lhs_sql} = {function}('{json.dumps({'value': value})}', '$.value')")
++        
++        # Join the conditions with OR
++        sql = '(' + ' OR '.join(or_conditions) + ')'
++        
++        return sql, params
++
++
++KeyTransform.register_lookup(KeyTransformIn)
++
++
+ class KeyTransformFactory:
+ 
+     def __init__(self, key_name):

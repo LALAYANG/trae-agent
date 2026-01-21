@@ -1,0 +1,93 @@
+diff --git a/sympy/sets/handlers/issubset.py b/sympy/sets/handlers/issubset.py
+index fdca06025a..10e4917d67 100644
+--- a/sympy/sets/handlers/issubset.py
++++ b/sympy/sets/handlers/issubset.py
+@@ -1,7 +1,7 @@
+ from sympy import S, Symbol
+ from sympy.core.logic import fuzzy_and, fuzzy_bool, fuzzy_not, fuzzy_or
+ from sympy.core.relational import Eq
+-from sympy.sets.sets import FiniteSet, Interval, Set, Union
++from sympy.sets.sets import FiniteSet, Interval, Set, Union, ProductSet
+ from sympy.sets.fancysets import Complexes, Reals, Range, Rationals
+ from sympy.multipledispatch import dispatch
+ 
+@@ -133,3 +133,14 @@ def is_subset_sets(a, b): # noqa:F811
+ @dispatch(Rationals, Range)  # type: ignore # noqa:F811
+ def is_subset_sets(a, b): # noqa:F811
+     return False
++
++@dispatch(ProductSet, FiniteSet)  # type: ignore # noqa:F811
++def is_subset_sets(a_productset, b_finiteset): # noqa:F811
++    # If ProductSet is finite, convert it to a FiniteSet and check
++    if a_productset.is_finite_set:
++        # Create a FiniteSet from all combinations of elements in a_productset.sets
++        elements = set(a_productset)
++        if elements:  # If not empty
++            finite_a = FiniteSet(*elements)
++            return finite_a.is_subset(b_finiteset)
++    return None
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index 3c4aa86e36..1357051f27 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -852,6 +852,16 @@ def is_finite_set(self):
+         all_finite = fuzzy_and(s.is_finite_set for s in self.sets)
+         return fuzzy_or([self.is_empty, all_finite])
+ 
++    def _eval_is_subset(self, other):
++        if isinstance(other, FiniteSet):
++            # If ProductSet is finite, convert it to a FiniteSet and check
++            if self.is_finite_set:
++                # Create a FiniteSet from all combinations of elements in self.sets
++                elements = set(self)
++                finite_self = FiniteSet(*elements)
++                return finite_self.is_subset(other)
++        return None
++
+     @property
+     def _measure(self):
+         measure = 1
+@@ -1613,6 +1623,23 @@ def __iter__(self):
+                     yield a
+             else:
+                 continue
++    
++    def equals(self, other):
++        """
++        Returns True if self and other are identical.
++        
++        Examples
++        ========
++        
++        >>> from sympy import Complement, FiniteSet
++        >>> a = Complement(FiniteSet(0, 1, 2), FiniteSet(1))
++        >>> b = Complement(FiniteSet(0, 1, 2), FiniteSet(1))
++        >>> a.equals(b)
++        True
++        """
++        if not isinstance(other, Complement):
++            return False
++        return self.args[0] == other.args[0] and self.args[1] == other.args[1]
+ 
+ 
+ class EmptySet(Set, metaclass=Singleton):
+@@ -1649,6 +1676,19 @@ class EmptySet(Set, metaclass=Singleton):
+             issue=16946, deprecated_since_version="1.5")
+     def is_EmptySet(self):
+         return True
++    
++    def equals(self, other):
++        """
++        Returns True if self and other are identical.
++        
++        Examples
++        ========
++        
++        >>> from sympy import S
++        >>> S.EmptySet.equals(S.EmptySet)
++        True
++        """
++        return other is S.EmptySet
+ 
+     @property
+     def _measure(self):

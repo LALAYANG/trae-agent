@@ -1,0 +1,81 @@
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+index 1cecb1f79..77f86bd0c 100644
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -2686,9 +2686,66 @@ class PropertyDocumenter(DocstringStripSignatureMixin, ClassLevelDocumenter):  #
+             except TypeError as exc:
+                 logger.warning(__("Failed to get a function signature for %s: %s"),
+                                self.fullname, exc)
+-                return None
+             except ValueError:
+-                return None
++                pass
++
++
++class ClassPropertyDocumenter(PropertyDocumenter):
++    """
++    Specialized Documenter subclass for @classmethod @property decorated methods.
++    """
++    objtype = 'classproperty'
++    member_order = 65  # Just after PropertyDocumenter
++    
++    # Before AttributeDocumenter but after PropertyDocumenter
++    priority = PropertyDocumenter.priority - 0.5
++    
++    @classmethod
++    def can_document_member(cls, member: Any, membername: str, isattr: bool, parent: Any) -> bool:
++        """
++        Check if the member is a class property (decorated with both @classmethod and @property).
++        """
++        if not isinstance(parent, ClassDocumenter):
++            return False
++            
++        parent_obj = parent.object
++        
++        # First, check if it's a regular attribute (not a method or property)
++        # but has a docstring that mentions it's a class property
++        if membername.endswith('_class_property'):
++            # Get the attribute from the class __dict__ if possible
++            if hasattr(parent_obj, '__dict__') and membername in parent_obj.__dict__:
++                return True
++                
++        return False
++    
++    def document_members(self, all_members: bool = False) -> None:
++        pass
++    
++    def get_real_modname(self) -> str:
++        real_modname = self.get_attr(self.parent or self.object, '__module__', None)
++        return real_modname or self.modname
++    
++    def get_doc(self, encoding: Optional[str] = None,
++                ignore: int = None) -> List[List[str]]:
++        """Get the documentation from the class attribute dictionary if possible."""
++        parent_obj = self.parent.object
++        
++        if hasattr(parent_obj, '__dict__') and self.objpath[-1] in parent_obj.__dict__:
++            member = parent_obj.__dict__[self.objpath[-1]]
++            if hasattr(member, '__doc__') and member.__doc__:
++                docstring = member.__doc__
++                return [prepare_docstring(docstring, ignore)]
++                
++        return super().get_doc(encoding, ignore)
++    
++    def add_directive_header(self, sig: str) -> None:
++        super().add_directive_header(sig)
++        sourcename = self.get_sourcename()
++        self.add_line('   :classmethod:', sourcename)
++        
++        if inspect.isabstractmethod(self.object):
++            self.add_line('   :abstractmethod:', sourcename)
+ 
+ 
+ class NewTypeAttributeDocumenter(AttributeDocumenter):
+@@ -2753,6 +2810,7 @@ def setup(app: Sphinx) -> Dict[str, Any]:
+     app.add_autodocumenter(MethodDocumenter)
+     app.add_autodocumenter(AttributeDocumenter)
+     app.add_autodocumenter(PropertyDocumenter)
++    app.add_autodocumenter(ClassPropertyDocumenter)
+     app.add_autodocumenter(NewTypeAttributeDocumenter)
+ 
+     app.add_config_value('autoclass_content', 'class', True, ENUM('both', 'class', 'init'))

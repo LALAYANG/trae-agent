@@ -1,0 +1,52 @@
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index d405a203ee..5051932be5 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1677,15 +1677,21 @@ class SQLAggregateCompiler(SQLCompiler):
+             sql.append(ann_sql)
+             params.extend(ann_params)
+         self.col_count = len(self.query.annotation_select)
+-        sql = ', '.join(sql)
++        
++        # If no columns were specified, we get an empty list, which
++        # results in a malformed SQL query. Add a placeholder column.
++        if not sql:
++            sql = ['1']
++            
++        sql_str = ', '.join(sql)
+         params = tuple(params)
+ 
+         inner_query_sql, inner_query_params = self.query.inner_query.get_compiler(
+             self.using, elide_empty=self.elide_empty,
+         ).as_sql(with_col_aliases=True)
+-        sql = 'SELECT %s FROM (%s) subquery' % (sql, inner_query_sql)
++        sql_str = 'SELECT %s FROM (%s) subquery' % (sql_str, inner_query_sql)
+         params = params + inner_query_params
+-        return sql, params
++        return sql_str, params
+ 
+ 
+ def cursor_iter(cursor, sentinel, col_count, itersize):
+diff --git a/tests/aggregation/tests.py b/tests/aggregation/tests.py
+index 87ae945a7e..b2a5f91f3b 100644
+--- a/tests/aggregation/tests.py
++++ b/tests/aggregation/tests.py
+@@ -1643,3 +1643,18 @@ class AggregateTestCase(TestCase):
+             exists=Exists(Author.objects.extra(where=['1=0'])),
+         )
+         self.assertEqual(len(qs), 6)
++        
++    def test_aggregate_with_default_after_annotate(self):
++        """
++        Test that aggregate() with default parameter works after annotate().
++        This tests the fix for the issue where aggregate() with default after
++        annotate() would generate invalid SQL with an empty column list.
++        """
++        # This should work - annotate followed by aggregate with default
++        result = Book.objects.annotate(idx=F("id")).aggregate(Sum("id", default=0))
++        self.assertIsNotNone(result)
++        
++        # The long form using Coalesce directly should also work
++        from django.db.models.functions import Coalesce
++        result = Book.objects.annotate(idx=F("id")).aggregate(x=Coalesce(Sum("id"), 0))
++        self.assertIsNotNone(result)

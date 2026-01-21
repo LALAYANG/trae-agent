@@ -1,0 +1,20 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 13a6809dd8..700963db6e 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -419,6 +419,15 @@ class Query(BaseExpression):
+                 getattr(self.annotations[ref], "subquery", False)
+                 for ref in aggregate.get_refs()
+             )
++            
++            # Check if the aggregate expression references any window functions
++            for ref in aggregate.get_refs():
++                if ref in self.annotations and getattr(self.annotations[ref], "contains_over_clause", False):
++                    raise ValueError(
++                        f"Aggregate function '{alias}' cannot be used with window functions. "
++                        f"Window functions cannot be used inside aggregate functions."
++                    )
++            
+             aggregate = aggregate.replace_expressions(replacements)
+             self.annotations[alias] = aggregate
+             replacements[Ref(alias, aggregate)] = aggregate

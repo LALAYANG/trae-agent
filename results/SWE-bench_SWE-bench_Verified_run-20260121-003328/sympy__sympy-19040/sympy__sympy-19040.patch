@@ -1,0 +1,91 @@
+diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py
+index c6a5f9f063..5be544ca66 100644
+--- a/sympy/polys/factortools.py
++++ b/sympy/polys/factortools.py
+@@ -1147,22 +1147,50 @@ def dmp_ext_factor(f, u, K):
+         return lc, []
+ 
+     f, F = dmp_sqf_part(f, u, K), f
+-    s, g, r = dmp_sqf_norm(f, u, K)
+ 
+-    factors = dmp_factor_list_include(r, u, K.dom)
++    # The key insight: for multivariate polynomials with extension,
++    # we need to preserve the factors from the base domain factorization
++    # Get the base domain factorization first
++    base_factors = []
++    try:
++        _, base_factors_list = dmp_factor_list(f, u, K.dom)
++        for bf, k in base_factors_list:
++            base_factors.append((dmp_convert(bf, u, K.dom, K), k))
++    except Exception:
++        # If factorization over base domain fails, use empty list
++        pass
+ 
+-    if len(factors) == 1:
+-        factors = [f]
+-    else:
+-        H = dmp_raise([K.one, s*K.unit], u, 0, K)
++    # Now get the extension factorization
++    s, g, r = dmp_sqf_norm(f, u, K)
++    ext_factors_raw = dmp_factor_list_include(r, u, K.dom)
+ 
+-        for i, (factor, _) in enumerate(factors):
++    # Process extension factors
++    ext_factors = []
++    if len(ext_factors_raw) > 1:
++        H = dmp_raise([K.one, s*K.unit], u, 0, K)
++        for factor, k in ext_factors_raw:
+             h = dmp_convert(factor, u, K.dom, K)
+             h, _, g = dmp_inner_gcd(h, g, u, K)
+             h = dmp_compose(h, H, u, K)
+-            factors[i] = h
+-
+-    return lc, dmp_trial_division(F, factors, u, K)
++            ext_factors.append((h, k))
++    else:
++        # No factors found over extension
++        ext_factors = []
++
++    # If we have factors from both methods, use them
++    if base_factors and ext_factors:
++        # Use both sets of factors
++        all_factors = base_factors + ext_factors
++        return lc, all_factors
++    elif base_factors:
++        # Only base factors available
++        return lc, base_factors
++    elif ext_factors:
++        # Only extension factors available
++        return lc, ext_factors
++    else:
++        # No factors found, polynomial is irreducible
++        return lc, [(f, 1)]
+ 
+ 
+ def dup_gf_factor(f, K):
+diff --git a/sympy/polys/polytools.py b/sympy/polys/polytools.py
+index 68b69d1a24..a1c53c81c6 100644
+--- a/sympy/polys/polytools.py
++++ b/sympy/polys/polytools.py
+@@ -6346,6 +6346,21 @@ def _try_factor(expr):
+                 partials[p] = fac
+         return f.xreplace(partials)
+ 
++    # Special case for multivariate polynomials with algebraic extensions
++    # When factoring multivariate polynomials over algebraic extensions,
++    # we need to make sure we don't lose factors in other variables
++    if 'extension' in args and len(f.free_symbols) > 1 and f.is_Add:
++        try:
++            # First, try factoring without the extension to get all variable factors
++            base_factorization = _generic_factor(f, gens, {k: v for k, v in args.items() if k != 'extension'}, method='factor')
++            
++            # If the result is already factored (is a Mul), return it
++            if base_factorization.is_Mul:
++                return base_factorization
++        except Exception:
++            # If base factorization fails, continue with normal approach
++            pass
++
+     try:
+         return _generic_factor(f, gens, args, method='factor')
+     except PolynomialError as msg:

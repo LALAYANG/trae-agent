@@ -1,0 +1,225 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 79d7e4f46..9f1876093 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -86,13 +86,23 @@ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xr
+         reftype = 'class'
+ 
+     if env:
+-        kwargs = {'py:module': env.ref_context.get('py:module'),
+-                  'py:class': env.ref_context.get('py:class')}
++        # Store the current module context for later use
++        module = env.ref_context.get('py:module')
++        classname = env.ref_context.get('py:class')
++        kwargs = {'py:module': module, 'py:class': classname}
++        
++        # If the reference is unqualified and we're in a module context,
++        # store the current module as a custom attribute for use in resolve_xref
++        if '.' not in text and module:
++            kwargs['py:current_module'] = module
+     else:
+         kwargs = {}
+ 
+-    return pending_xref('', nodes.Text(text),
+-                        refdomain='py', reftype=reftype, reftarget=text, **kwargs)
++    refnode = pending_xref('', nodes.Text(text),
++                          refdomain='py', reftype=reftype, reftarget=text, **kwargs)
++    # Set refspecific=True to ensure proper target resolution with respect to the current module
++    refnode['refspecific'] = True
++    return refnode
+ 
+ 
+ def _parse_annotation(annotation: str, env: BuildEnvironment = None) -> List[Node]:
+@@ -1248,6 +1258,28 @@ class PythonDomain(Domain):
+ 
+         matches = []  # type: List[Tuple[str, ObjectEntry]]
+ 
++        # If we're in a module context and the name is unqualified, first try to find it in the current module
++        if modname and '.' not in name and searchmode == 1:
++            # Try fully qualified name in current module
++            fullname = modname + '.' + name
++            if type is None:
++                objtypes = list(self.object_types)
++            else:
++                objtypes = self.objtypes_for_role(type)
++            
++            if objtypes is not None:
++                # Check for exact match in current module
++                if fullname in self.objects and self.objects[fullname].objtype in objtypes:
++                    return [(fullname, self.objects[fullname])]
++                
++                # Check for match in submodules of current module
++                for oname, obj in self.objects.items():
++                    if (oname.startswith(fullname + '.') and 
++                        oname.split('.')[len(modname.split('.')) + 1] == name and
++                        obj.objtype in objtypes):
++                        return [(oname, obj)]
++
++        # Standard lookup logic
+         newname = None
+         if searchmode == 1:
+             if type is None:
+@@ -1271,6 +1303,18 @@ class PythonDomain(Domain):
+                         matches = [(oname, self.objects[oname]) for oname in self.objects
+                                    if oname.endswith(searchname) and
+                                    self.objects[oname].objtype in objtypes]
++                        
++                        # Prioritize matches in the current module when there are multiple matches
++                        if len(matches) > 1 and modname:
++                            # Check for exact matches in the current module
++                            current_module_matches = [
++                                (oname, obj) for oname, obj in matches
++                                if oname == modname + '.' + name or 
++                                oname.startswith(modname + '.' + name + '.') or
++                                oname.startswith(modname + '.') and oname.split('.')[-1] == name
++                            ]
++                            if current_module_matches:
++                                return current_module_matches
+         else:
+             # NOTE: searching for exact match, object type is not considered
+             if name in self.objects:
+@@ -1295,8 +1339,74 @@ class PythonDomain(Domain):
+         modname = node.get('py:module')
+         clsname = node.get('py:class')
+         searchmode = 1 if node.hasattr('refspecific') else 0
+-        matches = self.find_obj(env, modname, clsname, target,
+-                                type, searchmode)
++        
++        # For unqualified names, try to determine the current module from various sources
++        if '.' not in target:
++            # First check if the reference is from a :param: or :rtype: field
++            # and if we can determine the current module from the document structure
++            
++            # 1. Try to get the current module from the py:currentmodule directive in the document
++            # This is stored in the doctree
++            if hasattr(env, 'doctreefile'):
++                try:
++                    doctree = env.get_doctree(fromdocname)
++                    for directive in doctree.traverse(addnodes.desc_content):
++                        if directive.parent.get('domain') == 'py' and directive.parent.get('objtype') == 'currentmodule':
++                            current_module = directive.parent.get('module')
++                            if current_module:
++                                # Check if the target exists in this module
++                                fullname = current_module + '.' + target
++                                if type is None:
++                                    objtypes = list(self.object_types)
++                                else:
++                                    objtypes = self.objtypes_for_role(type)
++                                    
++                                if objtypes is not None:
++                                    # Check for exact match in current module
++                                    if fullname in self.objects and self.objects[fullname].objtype in objtypes:
++                                        obj = self.objects[fullname]
++                                        return make_refnode(builder, fromdocname, obj.docname, obj.node_id, contnode, fullname)
++                except Exception:
++                    pass
++            
++            # 2. For function parameters and return types, try to find the module context
++            # by looking at the document's structure
++            if node.source and (node.parent and node.parent.parent and 
++                               isinstance(node.parent.parent, addnodes.desc_parameter) or
++                               isinstance(node.parent.parent, addnodes.desc_returns)):
++                # Go up the document tree to find the function's module
++                parent = node.parent
++                while parent and not (hasattr(parent, 'get') and parent.get('module')):
++                    parent = parent.parent
++                
++                if parent and parent.get('module'):
++                    current_module = parent.get('module')
++                    # Check if the target exists in this module
++                    fullname = current_module + '.' + target
++                    if type is None:
++                        objtypes = list(self.object_types)
++                    else:
++                        objtypes = self.objtypes_for_role(type)
++                        
++                    if objtypes is not None:
++                        # Check for exact match in current module
++                        if fullname in self.objects and self.objects[fullname].objtype in objtypes:
++                            obj = self.objects[fullname]
++                            return make_refnode(builder, fromdocname, obj.docname, obj.node_id, contnode, fullname)
++            
++            # 3. Check if any of the modules defined in the document match our target
++            for modname, module in self.modules.items():
++                if module.docname == fromdocname:
++                    # This module is defined in the current document
++                    # Check if the target exists in this module
++                    fullname = modname + '.' + target
++                    if fullname in self.objects and (type is None or 
++                                                    self.objects[fullname].objtype in self.objtypes_for_role(type)):
++                        obj = self.objects[fullname]
++                        return make_refnode(builder, fromdocname, obj.docname, obj.node_id, contnode, fullname)
++        
++        # Fall back to the standard search
++        matches = self.find_obj(env, modname, clsname, target, type, searchmode)
+ 
+         if not matches and type == 'attr':
+             # fallback to meth (for property)
+@@ -1305,11 +1415,66 @@ class PythonDomain(Domain):
+         if not matches:
+             return None
+         elif len(matches) > 1:
++            # When we have multiple matches, try to resolve the ambiguity
++            
++            # For unqualified names, try to use the current module context to resolve ambiguity
++            if '.' not in target:
++                # Try to determine the current module from the document name and context
++                current_modules = []
++                
++                # 1. Check for modules that are defined in the current document
++                for modname, module in self.modules.items():
++                    if module.docname == fromdocname:
++                        current_modules.append(modname)
++                
++                # 2. If we have a list of modules from the current document,
++                # check if any of our matches are in these modules
++                if current_modules:
++                    for current_module in current_modules:
++                        # First check for exact matches in the current module
++                        exact_matches = [(name, obj) for name, obj in matches
++                                        if name == current_module + '.' + target]
++                        if exact_matches:
++                            return self._make_refnode(exact_matches, builder, fromdocname, contnode)
++                        
++                        # Then check for matches in submodules of the current module
++                        submodule_matches = [(name, obj) for name, obj in matches
++                                           if name.startswith(current_module + '.')]
++                        if submodule_matches:
++                            return self._make_refnode(submodule_matches, builder, fromdocname, contnode)
++                
++                # 3. For :param: and :rtype: fields, the most specific module context should be used
++                # Try to find the most specific module context by checking all matches
++                # and prioritizing those that are more specific (have more dots)
++                if any(name.count('.') > 1 for name, _ in matches):
++                    # Sort matches by specificity (number of dots in the name)
++                    sorted_matches = sorted(matches, key=lambda x: x[0].count('.'), reverse=True)
++                    # Group matches by their parent module
++                    by_module = {}
++                    for name, obj in sorted_matches:
++                        parent = name.rsplit('.', 1)[0]
++                        by_module.setdefault(parent, []).append((name, obj))
++                    
++                    # Find the most specific module that has matches
++                    most_specific = None
++                    for module, module_matches in by_module.items():
++                        if not most_specific or module.count('.') > most_specific.count('.'):
++                            most_specific = module
++                    
++                    if most_specific:
++                        return self._make_refnode(by_module[most_specific], builder, fromdocname, contnode)
++            
++            # If we still have ambiguity, log a warning
+             logger.warning(__('more than one target found for cross-reference %r: %s'),
+                            target, ', '.join(match[0] for match in matches),
+                            type='ref', subtype='python', location=node)
++            
++        return self._make_refnode(matches, builder, fromdocname, contnode)
++    
++    def _make_refnode(self, matches, builder, fromdocname, contnode):
++        """Helper method to create a reference node from matches."""
+         name, obj = matches[0]
+-
++        
+         if obj[2] == 'module':
+             return self._make_module_refnode(builder, fromdocname, name, contnode)
+         else:

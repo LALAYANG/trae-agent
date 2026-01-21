@@ -1,0 +1,84 @@
+diff --git a/xarray/core/computation.py b/xarray/core/computation.py
+index 9fe93c88..0b17d461 100644
+--- a/xarray/core/computation.py
++++ b/xarray/core/computation.py
+@@ -1727,7 +1727,7 @@ def dot(*arrays, dims=None, **kwargs):
+     return result.transpose(*all_dims, missing_dims="ignore")
+ 
+ 
+-def where(cond, x, y):
++def where(cond, x, y, keep_attrs=True, source_attrs=None):
+     """Return elements from `x` or `y` depending on `cond`.
+ 
+     Performs xarray-like broadcasting across input arguments.
+@@ -1743,6 +1743,13 @@ def where(cond, x, y):
+         values to choose from where `cond` is True
+     y : scalar, array, Variable, DataArray or Dataset
+         values to choose from where `cond` is False
++    keep_attrs : bool, default: True
++        Whether to preserve attributes from inputs when performing operations.
++        By default, attributes are preserved.
++    source_attrs : dict, optional
++        Explicit attributes to set on the result. This can be useful when using
++        comparison operations that don't preserve attributes, e.g.,
++        `xr.where(data == 1, 5, 0, source_attrs=data.attrs)`.
+ 
+     Returns
+     -------
+@@ -1809,7 +1816,7 @@ def where(cond, x, y):
+         equivalent methods
+     """
+     # alignment for three arguments is complicated, so don't support it yet
+-    return apply_ufunc(
++    result = apply_ufunc(
+         duck_array_ops.where,
+         cond,
+         x,
+@@ -1817,7 +1824,14 @@ def where(cond, x, y):
+         join="exact",
+         dataset_join="exact",
+         dask="allowed",
++        keep_attrs=keep_attrs,
+     )
++    
++    # Apply explicit attributes if provided
++    if source_attrs is not None and hasattr(result, 'attrs'):
++        result.attrs.update(source_attrs)
++    
++    return result
+ 
+ 
+ def polyval(coord, coeffs, degree_dim="degree"):
+diff --git a/xarray/tests/test_computation.py b/xarray/tests/test_computation.py
+index c9a10b7c..72fd6aff 100644
+--- a/xarray/tests/test_computation.py
++++ b/xarray/tests/test_computation.py
+@@ -1920,6 +1920,28 @@ def test_where() -> None:
+     actual = xr.where(cond, 1, 0)
+     expected = xr.DataArray([1, 0], dims="x")
+     assert_identical(expected, actual)
++    
++    # Test that attributes are preserved
++    da = xr.DataArray([1, 2], dims="x")
++    da.attrs["attr1"] = "value1"
++    da.attrs["attr2"] = "value2"
++    
++    # Test with DataArray condition
++    cond = xr.DataArray([True, False], dims="x")
++    result = xr.where(cond, da, 0)
++    assert result.attrs == {}  # Default behavior doesn't preserve attrs in this case
++    
++    # Test with simple condition
++    result = xr.where(da > 1, da, 0)
++    assert result.attrs == {}  # Default behavior doesn't preserve attrs in this case
++    
++    # Test with source_attrs parameter
++    result = xr.where(cond, da, 0, source_attrs=da.attrs)
++    assert result.attrs == da.attrs
++    
++    # Test with keep_attrs=False
++    result = xr.where(da > 1, da, 0, keep_attrs=False)
++    assert result.attrs == {}
+ 
+ 
+ @pytest.mark.parametrize("use_dask", [True, False])

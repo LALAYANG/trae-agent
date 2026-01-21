@@ -1,0 +1,124 @@
+diff --git a/django/forms/models.py b/django/forms/models.py
+index 7effb202e3..87c2163140 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -568,6 +568,7 @@ class BaseModelFormSet(BaseFormSet):
+     A ``FormSet`` for editing a queryset and/or adding new objects to it.
+     """
+     model = None
++    can_create = True
+ 
+     # Set of fields that must be unique among forms of this set.
+     unique_fields = set()
+@@ -813,6 +814,10 @@ class BaseModelFormSet(BaseFormSet):
+ 
+     def save_new_objects(self, commit=True):
+         self.new_objects = []
++        # If the formset is configured to disallow new objects, return an empty list
++        if not self.can_create:
++            return self.new_objects
++            
+         for form in self.extra_forms:
+             if not form.has_changed():
+                 continue
+@@ -875,8 +880,13 @@ def modelformset_factory(model, form=ModelForm, formfield_callback=None,
+                          widgets=None, validate_max=False, localized_fields=None,
+                          labels=None, help_texts=None, error_messages=None,
+                          min_num=None, validate_min=False, field_classes=None,
+-                         absolute_max=None, can_delete_extra=True, renderer=None):
+-    """Return a FormSet class for the given Django model class."""
++                         absolute_max=None, can_delete_extra=True, can_create=True,
++                         renderer=None):
++    """
++    Return a FormSet class for the given Django model class.
++    
++    ``can_create`` specifies whether new model instances can be created in the formset.
++    """
+     meta = getattr(form, 'Meta', None)
+     if (getattr(meta, 'fields', fields) is None and
+             getattr(meta, 'exclude', exclude) is None):
+@@ -896,6 +906,7 @@ def modelformset_factory(model, form=ModelForm, formfield_callback=None,
+                               absolute_max=absolute_max, can_delete_extra=can_delete_extra,
+                               renderer=renderer)
+     FormSet.model = model
++    FormSet.can_create = can_create
+     return FormSet
+ 
+ 
+@@ -1076,12 +1087,15 @@ def inlineformset_factory(parent_model, model, form=ModelForm,
+                           widgets=None, validate_max=False, localized_fields=None,
+                           labels=None, help_texts=None, error_messages=None,
+                           min_num=None, validate_min=False, field_classes=None,
+-                          absolute_max=None, can_delete_extra=True, renderer=None):
++                          absolute_max=None, can_delete_extra=True, can_create=True,
++                          renderer=None):
+     """
+     Return an ``InlineFormSet`` for the given kwargs.
+ 
+     ``fk_name`` must be provided if ``model`` has more than one ``ForeignKey``
+     to ``parent_model``.
++    
++    ``can_create`` specifies whether new model instances can be created in the formset.
+     """
+     fk = _get_foreign_key(parent_model, model, fk_name=fk_name)
+     # enforce a max_num=1 when the foreign key to the parent model is unique.
+@@ -1108,6 +1122,7 @@ def inlineformset_factory(parent_model, model, form=ModelForm,
+         'field_classes': field_classes,
+         'absolute_max': absolute_max,
+         'can_delete_extra': can_delete_extra,
++        'can_create': can_create,
+         'renderer': renderer,
+     }
+     FormSet = modelformset_factory(model, **kwargs)
+diff --git a/tests/model_formsets/tests.py b/tests/model_formsets/tests.py
+index bb1a8a8a5e..dd344f0605 100644
+--- a/tests/model_formsets/tests.py
++++ b/tests/model_formsets/tests.py
+@@ -134,6 +134,47 @@ class DeletionTests(TestCase):
+ 
+ 
+ class ModelFormsetTest(TestCase):
++    def test_can_create_parameter(self):
++        """
++        Test that the can_create parameter controls whether new model instances
++        can be created in the formset.
++        """
++        qs = Author.objects.all()
++        
++        # Create a formset with can_create=False
++        AuthorFormSet = modelformset_factory(Author, fields="__all__", extra=3, can_create=False)
++        formset = AuthorFormSet(queryset=qs)
++        
++        # The formset should still have the extra forms
++        self.assertEqual(len(formset.forms), 3)
++        
++        # Submit data with new objects
++        data = {
++            'form-TOTAL_FORMS': '3',
++            'form-INITIAL_FORMS': '0',
++            'form-MAX_NUM_FORMS': '',
++            'form-0-name': 'Charles Baudelaire',
++            'form-1-name': 'Arthur Rimbaud',
++            'form-2-name': 'Paul Verlaine',
++        }
++        
++        formset = AuthorFormSet(data=data, queryset=qs)
++        self.assertTrue(formset.is_valid())
++        
++        # Save should not create any new objects
++        saved = formset.save()
++        self.assertEqual(len(saved), 0)
++        self.assertEqual(Author.objects.count(), 0)
++        
++        # Now try with can_create=True (default)
++        AuthorFormSet = modelformset_factory(Author, fields="__all__", extra=3)
++        formset = AuthorFormSet(data=data, queryset=qs)
++        self.assertTrue(formset.is_valid())
++        
++        # Save should create the new objects
++        saved = formset.save()
++        self.assertEqual(len(saved), 3)
++        self.assertEqual(Author.objects.count(), 3)
+     def test_modelformset_factory_without_fields(self):
+         """ Regression for #19733 """
+         message = (

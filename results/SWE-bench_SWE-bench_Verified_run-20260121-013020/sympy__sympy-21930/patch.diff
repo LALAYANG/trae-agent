@@ -1,0 +1,26 @@
+diff --git a/sympy/physics/secondquant.py b/sympy/physics/secondquant.py
+index d19ee2fc63..43563fbea0 100644
+--- a/sympy/physics/secondquant.py
++++ b/sympy/physics/secondquant.py
+@@ -478,7 +478,7 @@ def __repr__(self):
+         return "CreateBoson(%s)" % self.state
+ 
+     def _latex(self, printer):
+-        return "b^\\dagger_{%s}" % self.state.name
++        return "{b^\\dagger_{%s}}" % self.state.name
+ 
+ B = AnnihilateBoson
+ Bd = CreateBoson
+diff --git a/sympy/physics/tests/test_secondquant.py b/sympy/physics/tests/test_secondquant.py
+index 39662ee318..0867a10c5b 100644
+--- a/sympy/physics/tests/test_secondquant.py
++++ b/sympy/physics/tests/test_secondquant.py
+@@ -94,7 +94,7 @@ def test_operator():
+ def test_create():
+     i, j, n, m = symbols('i,j,n,m')
+     o = Bd(i)
+-    assert latex(o) == "b^\\dagger_{i}"
++    assert latex(o) == "{b^\\dagger_{i}}"
+     assert isinstance(o, CreateBoson)
+     o = o.subs(i, j)
+     assert o.atoms(Symbol) == {j}

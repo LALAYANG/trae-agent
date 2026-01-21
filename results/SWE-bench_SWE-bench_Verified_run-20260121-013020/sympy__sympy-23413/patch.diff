@@ -1,0 +1,29 @@
+diff --git a/sympy/matrices/tests/test_normalforms.py b/sympy/matrices/tests/test_normalforms.py
+index 8e7dc0469d..650c7a95b5 100644
+--- a/sympy/matrices/tests/test_normalforms.py
++++ b/sympy/matrices/tests/test_normalforms.py
+@@ -79,3 +79,8 @@ def test_hermite_normal():
+     m = Matrix([[2, 7], [0, 0], [0, 0]])
+     hnf = Matrix(3, 0, [])
+     assert hermite_normal_form(m) == hnf
++    
++    # Test for row-style HNF with rank-deficient matrix
++    m = Matrix([[5, 8, 12], [0, 0, 1]])
++    row_hnf = hermite_normal_form(m.T).T
++    assert row_hnf == Matrix([[5, 8, 0], [0, 0, 1]])
+diff --git a/sympy/polys/matrices/normalforms.py b/sympy/polys/matrices/normalforms.py
+index 30f5534b08..dcd02d49db 100644
+--- a/sympy/polys/matrices/normalforms.py
++++ b/sympy/polys/matrices/normalforms.py
+@@ -245,7 +245,10 @@ def _hermite_normal_form(A):
+                 add_columns(A, j, k, 1, -q, 0, 1)
+     # Finally, the HNF consists of those columns of A in which we succeeded in making
+     # a nonzero pivot.
+-    return DomainMatrix.from_rep(A)[:, k:]
++    # But we need to preserve all rows of the original matrix, not just those
++    # where we made pivots
++    dM = DomainMatrix.from_rep(A)
++    return dM[:, k:]
+ 
+ 
+ def _hermite_normal_form_modulo_D(A, D):

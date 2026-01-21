@@ -1,0 +1,46 @@
+diff --git a/sympy/polys/densetools.py b/sympy/polys/densetools.py
+index f057824642..b01af86977 100644
+--- a/sympy/polys/densetools.py
++++ b/sympy/polys/densetools.py
+@@ -1198,6 +1198,9 @@ def dup_clear_denoms(f, K0, K1=None, convert=False):
+     if not K1.is_one(common):
+         f = dup_mul_ground(f, common, K0)
+ 
++    # Ensure proper stripping for zero polynomials
++    f = dup_strip(f)
++
+     if not convert:
+         return common, f
+     else:
+@@ -1252,6 +1255,9 @@ def dmp_clear_denoms(f, u, K0, K1=None, convert=False):
+     if not K1.is_one(common):
+         f = dmp_mul_ground(f, common, u, K0)
+ 
++    # Ensure proper stripping for zero polynomials
++    f = dmp_strip(f, u)
++
+     if not convert:
+         return common, f
+     else:
+diff --git a/sympy/polys/tests/test_polytools.py b/sympy/polys/tests/test_polytools.py
+index c774fc41e2..f81304b0be 100644
+--- a/sympy/polys/tests/test_polytools.py
++++ b/sympy/polys/tests/test_polytools.py
+@@ -1444,6 +1444,17 @@ def test_Poly_clear_denoms():
+     assert coeff == 3 and poly == Poly(
+         x + 3*sqrt(2), x, domain='EX') and poly.get_domain() == EX
+ 
++    # Test for zero polynomial after clearing denominators
++    from sympy import sympify
++    expr = sympify("-117968192370600*18**(1/3)/(217603955769048*(24201 + 253*sqrt(9165))**(1/3) + 2273005839412*sqrt(9165)*(24201 + 253*sqrt(9165))**(1/3)) - 15720318185*2**(2/3)*3**(1/3)*(24201 + 253*sqrt(9165))**(2/3)/(217603955769048*(24201 + 253*sqrt(9165))**(1/3) + 2273005839412*sqrt(9165)*(24201 + 253*sqrt(9165))**(1/3)) + 15720318185*12**(1/3)*(24201 + 253*sqrt(9165))**(2/3)/(217603955769048*(24201 + 253*sqrt(9165))**(1/3) + 2273005839412*sqrt(9165)*(24201 + 253*sqrt(9165))**(1/3)) + 117968192370600*2**(1/3)*3**(2/3)/(217603955769048*(24201 + 253*sqrt(9165))**(1/3) + 2273005839412*sqrt(9165)*(24201 + 253*sqrt(9165))**(1/3))")
++    f = Poly(expr, x)
++    coeff, zero_poly = f.clear_denoms()
++    assert zero_poly.is_zero == True
++    assert zero_poly.rep.rep == []
++    # Verify methods work properly with the zero polynomial
++    assert zero_poly.terms_gcd() == ((0,), Poly(0, x, domain='EX'))
++    assert zero_poly.primitive() == (0, Poly(0, x, domain='EX'))
++
+ 
+ def test_Poly_rat_clear_denoms():
+     f = Poly(x**2/y + 1, x)

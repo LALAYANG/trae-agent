@@ -1,0 +1,27 @@
+diff --git a/django/urls/base.py b/django/urls/base.py
+index 0e1c3d909c..086f649281 100644
+--- a/django/urls/base.py
++++ b/django/urls/base.py
+@@ -172,7 +172,10 @@ def translate_url(url, lang_code):
+         to_be_reversed = "%s:%s" % (match.namespace, match.url_name) if match.namespace else match.url_name
+         with override(lang_code):
+             try:
+-                url = reverse(to_be_reversed, args=match.args, kwargs=match.kwargs)
++                # Filter out None values from kwargs as they represent optional named groups
++                # that were not provided in the URL
++                kwargs = {k: v for k, v in match.kwargs.items() if v is not None}
++                url = reverse(to_be_reversed, args=match.args, kwargs=kwargs)
+             except NoReverseMatch:
+                 pass
+             else:
+diff --git a/tests/i18n/patterns/urls/default.py b/tests/i18n/patterns/urls/default.py
+index b0c2f2585e..2eb8a1201e 100644
+--- a/tests/i18n/patterns/urls/default.py
++++ b/tests/i18n/patterns/urls/default.py
+@@ -17,4 +17,6 @@ urlpatterns += i18n_patterns(
+     path('prefixed.xml', view, name='prefixed_xml'),
+     re_path(_(r'^users/$'), view, name='users'),
+     re_path(_(r'^account/'), include('i18n.patterns.urls.namespace', namespace='account')),
++    # URL pattern with optional named group for testing the fix
++    re_path(_(r'^optional/(?P<arg1>\d+)/(?:(?P<arg2>\d+)/)?$'), view, name='optional'),
+ )

@@ -1,0 +1,71 @@
+diff --git a/astropy/io/ascii/qdp.py b/astropy/io/ascii/qdp.py
+index 83a4f004a..ef8758a05 100644
+--- a/astropy/io/ascii/qdp.py
++++ b/astropy/io/ascii/qdp.py
+@@ -60,7 +60,8 @@ def _line_type(line, delimiter=None):
+     ValueError: Unrecognized QDP line...
+     """
+     _decimal_re = r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?"
+-    _command_re = r"READ [TS]ERR(\s+[0-9]+)+"
++    # Make command regex match READ/read SERR/serr/Serr/etc.
++    _command_re = r"[Rr][Ee][Aa][Dd] [TtSs][Ee][Rr][Rr](\s+[0-9]+)+"
+ 
+     sep = delimiter
+     if delimiter is None:
+@@ -297,6 +298,8 @@ def _get_tables_from_qdp_file(qdp_file, input_colnames=None, delimiter=None):
+                     # This should never happen, but just in case.
+                     if len(command) < 3:
+                         continue
++                    # Make sure the command type (SERR or TERR) is converted to lowercase
++                    # for consistent handling regardless of input case
+                     err_specs[command[1].lower()] = [int(c) for c in command[2:]]
+             if colnames is None:
+                 colnames = _interpret_err_lines(err_specs, ncol, names=input_colnames)
+diff --git a/astropy/io/ascii/tests/test_qdp.py b/astropy/io/ascii/tests/test_qdp.py
+index ef24e6f6a..8c8cfa128 100644
+--- a/astropy/io/ascii/tests/test_qdp.py
++++ b/astropy/io/ascii/tests/test_qdp.py
+@@ -245,3 +245,43 @@ def test_get_lines_from_qdp(tmp_path):
+         assert file_output[i] == line
+         assert list_output[i] == line
+         assert text_output[i] == line
++
++
++def test_lowercase_commands():
++    """Test that QDP files with lowercase commands can be read."""
++    example_qdp = """
++    ! QDP file with lowercase commands
++    read serr 1 2
++    ! Data
++    1 0.5 1 0.5
++    2 0.6 2 0.6
++    """
++    
++    # This should not raise an exception
++    table = Table.read(example_qdp, format="ascii.qdp", table_id=0)
++    
++    # Verify the table was read correctly
++    assert len(table) == 2
++    assert table.colnames == ['col1', 'col1_err', 'col2', 'col2_err']
++    assert table['col1'][0] == 1
++    assert table['col1_err'][0] == 0.5
++    assert table['col2'][0] == 1
++    assert table['col2_err'][0] == 0.5
++
++
++def test_mixed_case_commands():
++    """Test that QDP files with mixed case commands can be read."""
++    example_qdp = """
++    ! QDP file with mixed case commands
++    ReAd SeRr 1 2
++    ! Data
++    1 0.5 1 0.5
++    2 0.6 2 0.6
++    """
++    
++    # This should not raise an exception
++    table = Table.read(example_qdp, format="ascii.qdp", table_id=0)
++    
++    # Verify the table was read correctly
++    assert len(table) == 2
++    assert table.colnames == ['col1', 'col1_err', 'col2', 'col2_err']

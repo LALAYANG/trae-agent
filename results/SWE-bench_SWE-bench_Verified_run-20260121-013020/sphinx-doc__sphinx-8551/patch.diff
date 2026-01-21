@@ -1,0 +1,130 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 79d7e4f46..0874b38c6 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -86,8 +86,15 @@ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xr
+         reftype = 'class'
+ 
+     if env:
+-        kwargs = {'py:module': env.ref_context.get('py:module'),
++        # Get the current module context
++        module = env.ref_context.get('py:module')
++        
++        kwargs = {'py:module': module,
+                   'py:class': env.ref_context.get('py:class')}
++        
++        # Set refspecific=True for field types to make them behave like explicit xrefs
++        # This ensures they respect the current module context
++        kwargs['refspecific'] = True
+     else:
+         kwargs = {}
+ 
+@@ -313,8 +320,11 @@ class PyField(PyXrefMixin, Field):
+         if rolename == 'class' and target == 'None':
+             # None is not a type, so use obj role instead.
+             rolename = 'obj'
+-
+-        return super().make_xref(rolename, domain, target, innernode, contnode, env)
++            
++        # Create a cross-reference with refspecific=True to ensure proper module context resolution
++        result = super().make_xref(rolename, domain, target, innernode, contnode, env)
++        result['refspecific'] = True
++        return result
+ 
+ 
+ class PyGroupedField(PyXrefMixin, GroupedField):
+@@ -328,8 +338,11 @@ class PyTypedField(PyXrefMixin, TypedField):
+         if rolename == 'class' and target == 'None':
+             # None is not a type, so use obj role instead.
+             rolename = 'obj'
+-
+-        return super().make_xref(rolename, domain, target, innernode, contnode, env)
++        
++        # Create a cross-reference with refspecific=True to ensure proper module context resolution
++        result = super().make_xref(rolename, domain, target, innernode, contnode, env)
++        result['refspecific'] = True
++        return result
+ 
+ 
+ class PyObject(ObjectDescription):
+@@ -1271,6 +1284,14 @@ class PythonDomain(Domain):
+                         matches = [(oname, self.objects[oname]) for oname in self.objects
+                                    if oname.endswith(searchname) and
+                                    self.objects[oname].objtype in objtypes]
++                        
++                        # If we have multiple matches and a current module, prioritize matches in the current module
++                        if modname and len(matches) > 1:
++                            current_module_matches = [(oname, obj) for oname, obj in matches 
++                                                    if oname.startswith(modname + '.')]
++                            if len(current_module_matches) == 1:
++                                # If there's exactly one match in the current module, use it
++                                matches = current_module_matches
+         else:
+             # NOTE: searching for exact match, object type is not considered
+             if name in self.objects:
+diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py
+index 404bb127f..972a1fa35 100644
+--- a/sphinx/util/docfields.py
++++ b/sphinx/util/docfields.py
+@@ -98,8 +98,15 @@ class Field:
+                 isinstance(content[0], nodes.Text) or
+                 (isinstance(content[0], nodes.inline) and len(content[0]) == 1 and
+                  isinstance(content[0][0], nodes.Text))):
+-            content = self.make_xrefs(self.bodyrolename, domain,
+-                                      content[0].astext(), contnode=content[0], env=env)
++            xrefs = self.make_xrefs(self.bodyrolename, domain,
++                                   content[0].astext(), contnode=content[0], env=env)
++            # Ensure module context is set for each xref
++            if env and hasattr(env, 'ref_context') and 'py:module' in env.ref_context:
++                for xref in xrefs:
++                    if isinstance(xref, addnodes.pending_xref):
++                        xref['py:module'] = env.ref_context.get('py:module')
++                        xref['refspecific'] = True
++            content = xrefs
+         fieldbody = nodes.field_body('', nodes.paragraph('', '', *content))
+         return nodes.field('', fieldname, fieldbody)
+ 
+@@ -188,8 +195,15 @@ class TypedField(GroupedField):
+                 fieldtype = types.pop(fieldarg)
+                 if len(fieldtype) == 1 and isinstance(fieldtype[0], nodes.Text):
+                     typename = fieldtype[0].astext()
+-                    par.extend(self.make_xrefs(self.typerolename, domain, typename,
+-                                               addnodes.literal_emphasis, env=env))
++                    xrefs = self.make_xrefs(self.typerolename, domain, typename,
++                                           addnodes.literal_emphasis, env=env)
++                    # Ensure module context is set for each xref
++                    if env and hasattr(env, 'ref_context') and 'py:module' in env.ref_context:
++                        for xref in xrefs:
++                            if isinstance(xref, addnodes.pending_xref):
++                                xref['py:module'] = env.ref_context.get('py:module')
++                                xref['refspecific'] = True
++                    par.extend(xrefs)
+                 else:
+                     par += fieldtype
+                 par += nodes.Text(')')
+@@ -325,8 +339,23 @@ class DocFieldTransformer:
+                 except ValueError:
+                     pass
+                 else:
+-                    types.setdefault(typename, {})[argname] = \
+-                        [nodes.Text(argtype)]
++                    # Create a proper cross-reference node for the type
++                    env = self.directive.state.document.settings.env
++                    if hasattr(typedesc, 'make_xref'):
++                        # Use the typedesc's make_xref method if available (for PyTypedField)
++                        typenode = typedesc.make_xref(
++                            typedesc.typerolename, self.directive.domain, 
++                            argtype, nodes.Text, None, env
++                        )
++                        # Ensure the module context is properly set
++                        if hasattr(env, 'ref_context') and 'py:module' in env.ref_context:
++                            typenode['py:module'] = env.ref_context.get('py:module')
++                        # Make sure refspecific is set
++                        typenode['refspecific'] = True
++                        types.setdefault(typename, {})[argname] = [typenode]
++                    else:
++                        # Fallback to simple text node
++                        types.setdefault(typename, {})[argname] = [nodes.Text(argtype)]
+                     fieldarg = argname
+ 
+             translatable_content = nodes.inline(field_body.rawsource,

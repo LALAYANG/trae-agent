@@ -1,0 +1,17 @@
+diff --git a/lib/matplotlib/gridspec.py b/lib/matplotlib/gridspec.py
+index c86a527ef5..11152764bb 100644
+--- a/lib/matplotlib/gridspec.py
++++ b/lib/matplotlib/gridspec.py
+@@ -428,7 +428,11 @@ class GridSpec(GridSpecBase):
+         else:
+             subplotpars = copy.copy(figure.subplotpars)
+ 
+-        subplotpars.update(**{k: getattr(self, k) for k in self._AllowedKeys})
++        # Update with all non-None attributes, including 0 values
++        for k in self._AllowedKeys:
++            val = getattr(self, k)
++            if val is not None:  # This will include 0 values
++                setattr(subplotpars, k, val)
+ 
+         return subplotpars
+ 

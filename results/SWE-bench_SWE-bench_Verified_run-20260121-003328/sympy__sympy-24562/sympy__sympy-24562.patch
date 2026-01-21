@@ -1,0 +1,29 @@
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 52f7ea45ad..5917fff7b9 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -1627,6 +1627,9 @@ def __new__(cls, p, q=None, gcd=None):
+ 
+         if not isinstance(p, SYMPY_INTS):
+             p = Rational(p)
++            # Convert q to int if it's a string to avoid string concatenation
++            if isinstance(q, str):
++                q = int(q)
+             q *= p.q
+             p = p.p
+         else:
+diff --git a/sympy/core/tests/test_numbers.py b/sympy/core/tests/test_numbers.py
+index 8baf408933..21d4989a58 100644
+--- a/sympy/core/tests/test_numbers.py
++++ b/sympy/core/tests/test_numbers.py
+@@ -353,6 +353,10 @@ def test_Rational_new():
+     assert Rational(pi.evalf(100)).evalf(100) == pi.evalf(100)
+     raises(TypeError, lambda: Rational('3**3'))
+     raises(TypeError, lambda: Rational('1/2 + 2/3'))
++    # Test string arguments with numeric values
++    assert Rational('0.5', '100') == Rational(1, 200)
++    assert Rational('0.5', 100) == Rational(1, 200)
++    assert Rational(0.5, '100') == Rational(1, 200)
+ 
+     # handle fractions.Fraction instances
+     try:

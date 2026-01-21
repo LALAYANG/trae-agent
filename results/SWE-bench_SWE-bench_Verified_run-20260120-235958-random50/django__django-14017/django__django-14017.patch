@@ -1,0 +1,31 @@
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index ffc3a7fda5..ac41e0398a 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -1160,6 +1160,12 @@ class Exists(Subquery):
+         clone.negated = not self.negated
+         return clone
+ 
++    def __rand__(self, other):
++        """
++        Support for Q() & Exists() operations by making the operation commutative.
++        """
++        return self & other
++
+     def as_sql(self, compiler, connection, template=None, **extra_context):
+         query = self.query.exists(using=connection.alias)
+         sql, params = super().as_sql(
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index c957ffa564..89d43772a5 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -41,6 +41,9 @@ class Q(tree.Node):
+ 
+     def _combine(self, other, conn):
+         if not isinstance(other, Q):
++            # Check if the other object has a __rand__ method
++            if hasattr(other, '__rand__'):
++                return NotImplemented
+             raise TypeError(other)
+ 
+         # If the other Q() is empty, ignore it and just use `self`.

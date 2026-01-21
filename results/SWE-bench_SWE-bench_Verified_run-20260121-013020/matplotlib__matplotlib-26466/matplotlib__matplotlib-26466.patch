@@ -1,0 +1,36 @@
+diff --git a/lib/matplotlib/text.py b/lib/matplotlib/text.py
+index d4922fc517..6242ceb60b 100644
+--- a/lib/matplotlib/text.py
++++ b/lib/matplotlib/text.py
+@@ -1456,7 +1456,15 @@ class _AnnotationBase:
+                  xycoords='data',
+                  annotation_clip=None):
+ 
+-        self.xy = xy
++        # Make a copy of xy to prevent unintended modifications
++        import numpy as np
++        if isinstance(xy, np.ndarray):
++            self.xy = xy.copy()
++        elif hasattr(xy, '__iter__'):
++            self.xy = tuple(xy)
++        else:
++            self.xy = xy
++            
+         self.xycoords = xycoords
+         self.set_annotation_clip(annotation_clip)
+ 
+@@ -1830,6 +1838,14 @@ or callable, default: value of *xycoords*
+         # cleanup xytext defaults
+         if xytext is None:
+             xytext = self.xy
++        
++        # Make a copy of xytext to prevent unintended modifications
++        import numpy as np
++        if isinstance(xytext, np.ndarray):
++            xytext = xytext.copy()
++        elif hasattr(xytext, '__iter__') and not isinstance(xytext, tuple):
++            xytext = tuple(xytext)
++            
+         x, y = xytext
+ 
+         self.arrowprops = arrowprops

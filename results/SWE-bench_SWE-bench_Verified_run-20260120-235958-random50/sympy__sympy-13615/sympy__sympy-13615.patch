@@ -1,0 +1,41 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index 917717bb7..5ec9b86ac 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1950,6 +1950,36 @@ def _complement(self, other):
+                     return Union(intervals, evaluate=False)
+             elif nums == []:
+                 return None
++            else:
++                # This is the new code to handle mixed FiniteSets with Interval complements
++                # Filter numbers that are in the interval
++                nums_in_interval = []
++                nums_outside_interval = []
++                for n in nums:
++                    if other.contains(n) == True:
++                        nums_in_interval.append(n)
++                    else:
++                        nums_outside_interval.append(n)
++                
++                # Get all non-numeric elements (symbols, expressions, etc.)
++                non_nums = [m for m in self.args if not m.is_number]
++                
++                # If we have both numbers outside the interval and non-numeric elements
++                if nums_outside_interval and non_nums:
++                    return FiniteSet(*(nums_outside_interval + non_nums))
++                # If we only have numbers outside the interval
++                elif nums_outside_interval:
++                    return FiniteSet(*nums_outside_interval)
++                # If we only have non-numeric elements
++                elif non_nums:
++                    if all(isinstance(x, Symbol) for x in non_nums):
++                        # For purely symbolic elements, keep the Complement notation
++                        return Complement(FiniteSet(*non_nums), other, evaluate=False)
++                    else:
++                        return FiniteSet(*non_nums)
++                # If all numbers are in the interval
++                else:
++                    return S.EmptySet
+ 
+         elif isinstance(other, FiniteSet):
+             unk = []

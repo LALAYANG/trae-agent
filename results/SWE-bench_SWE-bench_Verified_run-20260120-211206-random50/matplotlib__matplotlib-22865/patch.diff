@@ -1,0 +1,106 @@
+diff --git a/lib/matplotlib/colorbar.py b/lib/matplotlib/colorbar.py
+index c59b0ac815..206e863239 100644
+--- a/lib/matplotlib/colorbar.py
++++ b/lib/matplotlib/colorbar.py
+@@ -651,8 +651,16 @@ class Colorbar:
+             if not self.drawedges:
+                 if len(self._y) >= self.n_rasterize:
+                     self.solids.set_rasterized(True)
+-        self.dividers.set_segments(
+-            np.dstack([X, Y])[1:-1] if self.drawedges else [])
++        # When extend is 'both', 'min', or 'max', we should include all segments
++        # Otherwise, exclude first and last as before
++        if self.drawedges:
++            if self.extend == 'neither':
++                segments = np.dstack([X, Y])[1:-1]
++            else:
++                segments = np.dstack([X, Y])
++        else:
++            segments = []
++        self.dividers.set_segments(segments)
+ 
+     def _add_solids_patches(self, X, Y, C, mappable):
+         hatches = mappable.hatches * len(C)  # Have enough hatches.
+diff --git a/lib/matplotlib/tests/test_colorbar.py b/lib/matplotlib/tests/test_colorbar.py
+index ae3ab92c0d..b40b51207c 100644
+--- a/lib/matplotlib/tests/test_colorbar.py
++++ b/lib/matplotlib/tests/test_colorbar.py
+@@ -1,6 +1,7 @@
+ import numpy as np
+ import pytest
+ 
++import matplotlib as mpl
+ from matplotlib import cm
+ import matplotlib.colors as mcolors
+ 
+@@ -8,7 +9,7 @@ from matplotlib import rc_context
+ from matplotlib.testing.decorators import image_comparison
+ import matplotlib.pyplot as plt
+ from matplotlib.colors import (
+-    BoundaryNorm, LogNorm, PowerNorm, Normalize, NoNorm
++    BoundaryNorm, LogNorm, PowerNorm, Normalize, NoNorm, from_levels_and_colors
+ )
+ from matplotlib.colorbar import Colorbar
+ from matplotlib.ticker import FixedLocator, LogFormatter
+@@ -218,6 +219,61 @@ def test_colorbar_single_ax_panchor_false():
+     plt.colorbar(panchor=False)
+ 
+ 
++def test_colorbar_drawedges_with_extend():
++    """Test that colorbar with drawedges=True and extend='both' draws edges at extremities."""
++    # Create a colorbar with drawedges=True and extend='both'
++    my_cmap = mpl.cm.viridis
++    bounds = np.arange(10)
++    nb_colors = len(bounds) + 1
++    colors = my_cmap(np.linspace(100, 255, nb_colors).astype(int))
++    my_cmap, my_norm = from_levels_and_colors(bounds, colors, extend='both')
++
++    fig, ax = plt.subplots(figsize=(5, 1))
++    cbar = mpl.colorbar.ColorbarBase(ax, cmap=my_cmap, norm=my_norm, 
++                                    orientation='horizontal', drawedges=True)
++    
++    # Check that dividers segments are not empty when drawedges=True
++    assert len(cbar.dividers.get_segments()) > 0
++    
++    # Get the x-coordinates of all segment points
++    segments = cbar.dividers.get_segments()
++    x_values = np.array([point[0] for segment in segments for point in segment])
++    
++    # The extremity edges should include x=0 and x=9 when extend='both'
++    # (These correspond to the edges at the extremities)
++    assert 0 in x_values or np.isclose(np.min(x_values), 0)
++    assert 9 in x_values or np.isclose(np.max(x_values), 9)
++    
++    # Test with extend='min'
++    colors_min = my_cmap(np.linspace(100, 255, len(bounds)).astype(int))
++    my_cmap2, my_norm2 = from_levels_and_colors(bounds, colors_min, extend='min')
++    fig2, ax2 = plt.subplots(figsize=(5, 1))
++    cbar2 = mpl.colorbar.ColorbarBase(ax2, cmap=my_cmap2, norm=my_norm2, 
++                                    orientation='horizontal', drawedges=True)
++    
++    segments2 = cbar2.dividers.get_segments()
++    x_values2 = np.array([point[0] for segment in segments2 for point in segment])
++    
++    # With extend='min', we should have the left edge at x=0
++    assert 0 in x_values2 or np.isclose(np.min(x_values2), 0)
++    
++    # Test with extend='max'
++    colors_max = my_cmap(np.linspace(100, 255, len(bounds)).astype(int))
++    my_cmap3, my_norm3 = from_levels_and_colors(bounds, colors_max, extend='max')
++    fig3, ax3 = plt.subplots(figsize=(5, 1))
++    cbar3 = mpl.colorbar.ColorbarBase(ax3, cmap=my_cmap3, norm=my_norm3, 
++                                    orientation='horizontal', drawedges=True)
++    
++    segments3 = cbar3.dividers.get_segments()
++    x_values3 = np.array([point[0] for segment in segments3 for point in segment])
++    
++    # With extend='max', we should have the right edge at x=9
++    assert 9 in x_values3 or np.isclose(np.max(x_values3), 9)
++    
++    # Clean up
++    plt.close('all')
++
++
+ @image_comparison(['contour_colorbar.png'], remove_text=True)
+ def test_contour_colorbar():
+     fig, ax = plt.subplots(figsize=(4, 2))

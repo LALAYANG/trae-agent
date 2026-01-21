@@ -1,0 +1,170 @@
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index fdca700c9d..a65e50f42f 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -126,16 +126,20 @@ class JSONField(CheckFieldDefaultMixin, Field):
+         )
+ 
+ 
+-def compile_json_path(key_transforms, include_root=True):
++def compile_json_path(key_transforms, include_root=True, vendor=None):
+     path = ["$"] if include_root else []
+     for key_transform in key_transforms:
+         try:
+             num = int(key_transform)
+-        except ValueError:  # non-integer
++            # For SQLite, use dot notation for numeric keys
++            if vendor == 'sqlite':
++                path.append(".")
++                path.append(json.dumps(str(num)))
++            else:
++                path.append("[%s]" % num)
++        except (ValueError, TypeError):  # non-integer
+             path.append(".")
+-            path.append(json.dumps(key_transform))
+-        else:
+-            path.append("[%s]" % num)
++            path.append(json.dumps(str(key_transform)))
+     return "".join(path)
+ 
+ 
+@@ -178,7 +182,7 @@ class HasKeyLookup(PostgresOperatorLookup):
+             lhs, lhs_params, lhs_key_transforms = self.lhs.preprocess_lhs(
+                 compiler, connection
+             )
+-            lhs_json_path = compile_json_path(lhs_key_transforms)
++            lhs_json_path = compile_json_path(lhs_key_transforms, vendor=connection.vendor)
+         else:
+             lhs, lhs_params = self.process_lhs(compiler, connection)
+             lhs_json_path = "$"
+@@ -193,17 +197,22 @@ class HasKeyLookup(PostgresOperatorLookup):
+                 *_, rhs_key_transforms = key.preprocess_lhs(compiler, connection)
+             else:
+                 rhs_key_transforms = [key]
++            
++            # Normal case for all keys
+             rhs_params.append(
+                 "%s%s"
+                 % (
+                     lhs_json_path,
+-                    compile_json_path(rhs_key_transforms, include_root=False),
++                    compile_json_path(rhs_key_transforms, include_root=False, vendor=connection.vendor),
+                 )
+             )
++            
+         # Add condition for each key.
+         if self.logical_operator:
+-            sql = "(%s)" % self.logical_operator.join([sql] * len(rhs_params))
+-        return sql, tuple(lhs_params) + tuple(rhs_params)
++            # For has_keys (AND) and has_any_keys (OR)
++            sql = "(%s)" % self.logical_operator.join([template % lhs] * len(rhs_params))
++            
++        return sql, tuple(lhs_params) * len(rhs_params) + tuple(rhs_params)
+ 
+     def as_mysql(self, compiler, connection):
+         return self.as_sql(
+@@ -227,9 +236,64 @@ class HasKeyLookup(PostgresOperatorLookup):
+         return super().as_postgresql(compiler, connection)
+ 
+     def as_sqlite(self, compiler, connection):
+-        return self.as_sql(
+-            compiler, connection, template="JSON_TYPE(%s, %%s) IS NOT NULL"
+-        )
++        # For SQLite, handle numeric keys correctly
++        
++        # Process JSON path from the left-hand side.
++        if isinstance(self.lhs, KeyTransform):
++            lhs, lhs_params, lhs_key_transforms = self.lhs.preprocess_lhs(
++                compiler, connection
++            )
++            lhs_json_path = compile_json_path(lhs_key_transforms, vendor=connection.vendor)
++        else:
++            lhs, lhs_params = self.process_lhs(compiler, connection)
++            lhs_json_path = "$"
++            
++        template = "JSON_TYPE(%s, %%s) IS NOT NULL"
++        sql = template % lhs
++        
++        # Process the right-hand side
++        rhs_params = []
++        
++        # Handle KeyTransform objects for value__has_key
++        if isinstance(self.rhs, KeyTransform):
++            *_, rhs_key_transforms = self.rhs.preprocess_lhs(compiler, connection)
++            path = lhs_json_path
++            for transform in rhs_key_transforms:
++                if isinstance(transform, int) or (isinstance(transform, str) and transform.isdigit()):
++                    path += f'."{transform}"'
++                else:
++                    path += f'."{transform}"'
++            rhs_params.append(path)
++        else:
++            # For has_keys and has_any_keys, rhs is already a list
++            # For has_key, convert to list if not already
++            if isinstance(self.rhs, (list, tuple)):
++                keys = self.rhs
++            else:
++                keys = [self.rhs]
++                
++            # Process each key
++            for key in keys:
++                if isinstance(key, str) and key.isdigit():
++                    # For numeric string keys like '1111'
++                    path = f'{lhs_json_path}."{key}"'
++                elif isinstance(key, int):
++                    # For integer keys, convert to string and use quoted notation
++                    path = f'{lhs_json_path}."{key}"'
++                else:
++                    # For regular string keys
++                    path = f'{lhs_json_path}."{key}"'
++                rhs_params.append(path)
++                
++        # Build the SQL based on the operator
++        if self.logical_operator and len(rhs_params) > 1:
++            # For has_keys (AND) and has_any_keys (OR)
++            sql = "(%s)" % self.logical_operator.join([template % lhs] * len(rhs_params))
++        else:
++            # For has_key
++            sql = template % lhs
++            
++        return sql, tuple(lhs_params) * len(rhs_params) + tuple(rhs_params)
+ 
+ 
+ class HasKey(HasKeyLookup):
+@@ -242,9 +306,10 @@ class HasKeys(HasKeyLookup):
+     lookup_name = "has_keys"
+     postgres_operator = "?&"
+     logical_operator = " AND "
+-
++    
+     def get_prep_lookup(self):
+-        return [str(item) for item in self.rhs]
++        # Don't convert to string for SQLite
++        return self.rhs
+ 
+ 
+ class HasAnyKeys(HasKeys):
+@@ -323,12 +388,12 @@ class KeyTransform(Transform):
+ 
+     def as_mysql(self, compiler, connection):
+         lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+-        json_path = compile_json_path(key_transforms)
++        json_path = compile_json_path(key_transforms, vendor=connection.vendor)
+         return "JSON_EXTRACT(%s, %%s)" % lhs, tuple(params) + (json_path,)
+ 
+     def as_oracle(self, compiler, connection):
+         lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+-        json_path = compile_json_path(key_transforms)
++        json_path = compile_json_path(key_transforms, vendor=connection.vendor)
+         return (
+             "COALESCE(JSON_QUERY(%s, '%s'), JSON_VALUE(%s, '%s'))"
+             % ((lhs, json_path) * 2)
+@@ -347,7 +412,7 @@ class KeyTransform(Transform):
+ 
+     def as_sqlite(self, compiler, connection):
+         lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+-        json_path = compile_json_path(key_transforms)
++        json_path = compile_json_path(key_transforms, vendor=connection.vendor)
+         datatype_values = ",".join(
+             [repr(datatype) for datatype in connection.ops.jsonfield_datatype_values]
+         )
