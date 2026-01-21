@@ -1,0 +1,58 @@
+diff --git a/doc/whats-new.rst b/doc/whats-new.rst
+index 0c9ff5bd..621716d9 100644
+--- a/doc/whats-new.rst
++++ b/doc/whats-new.rst
+@@ -62,6 +62,8 @@ Bug fixes
+   By `Michael Niklas <https://github.com/headtr1ck>`_.
+ - Fix static typing of :py:meth:`xr.polyval` (:issue:`7312`, :pull:`7315`).
+   By `Michael Niklas <https://github.com/headtr1ck>`_.
++- Fix :py:func:`where` with ``keep_attrs=True`` overwriting coordinate attributes with data variable attributes (:issue:`7229`).
++  By `Your Name <https://github.com/yourusername>`_.
+ 
+ Documentation
+ ~~~~~~~~~~~~~
+diff --git a/xarray/core/computation.py b/xarray/core/computation.py
+index 3f7e8f74..c39eb2c8 100644
+--- a/xarray/core/computation.py
++++ b/xarray/core/computation.py
+@@ -1860,7 +1860,17 @@ def where(cond, x, y, keep_attrs=None):
+     if keep_attrs is True:
+         # keep the attributes of x, the second parameter, by default to
+         # be consistent with the `where` method of `DataArray` and `Dataset`
+-        keep_attrs = lambda attrs, context: getattr(x, "attrs", {})
++        # For coordinates, preserve their original attributes
++        def preserve_attrs(attrs, context=None):
++            # If this is a coordinate and exists in x, use its original attributes
++            if (hasattr(x, 'coords') and 
++                context is not None and 
++                context in x.coords):
++                return dict(x.coords[context].attrs)
++            # Otherwise use the data variable's attributes
++            return getattr(x, "attrs", {})
++        
++        keep_attrs = preserve_attrs
+ 
+     # alignment for three arguments is complicated, so don't support it yet
+     return apply_ufunc(
+diff --git a/xarray/core/merge.py b/xarray/core/merge.py
+index 859b3aef..4730ea5a 100644
+--- a/xarray/core/merge.py
++++ b/xarray/core/merge.py
+@@ -294,6 +294,7 @@ def merge_collected(
+                 merged_vars[name].attrs = merge_attrs(
+                     [var.attrs for var, _ in indexed_elements],
+                     combine_attrs=combine_attrs,
++                    context=name
+                 )
+                 merged_indexes[name] = index
+             else:
+@@ -310,7 +311,8 @@ def merge_collected(
+ 
+                 if name in merged_vars:
+                     merged_vars[name].attrs = merge_attrs(
+-                        [var.attrs for var in variables], combine_attrs=combine_attrs
++                        [var.attrs for var in variables], combine_attrs=combine_attrs,
++                        context=name
+                     )
+ 
+     return merged_vars, merged_indexes

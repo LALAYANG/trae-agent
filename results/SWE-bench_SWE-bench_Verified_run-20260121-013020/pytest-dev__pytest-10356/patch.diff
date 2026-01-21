@@ -1,0 +1,31 @@
+diff --git a/src/_pytest/nodes.py b/src/_pytest/nodes.py
+index cfb9b5a36..1571347ca 100644
+--- a/src/_pytest/nodes.py
++++ b/src/_pytest/nodes.py
+@@ -376,10 +376,26 @@ class Node(metaclass=NodeMeta):
+         :param name: If given, filter the results by the name attribute.
+         :returns: An iterator of (node, mark) tuples.
+         """
++        # Process markers from the node chain (parent classes in inheritance hierarchy)
+         for node in reversed(self.listchain()):
++            # Process own markers for the current node
+             for mark in node.own_markers:
+                 if name is None or getattr(mark, "name", None) == name:
+                     yield node, mark
++            
++            # If this is a Class node, also process markers from base classes in MRO
++            from _pytest.python import Class
++            if isinstance(node, Class) and hasattr(node.obj, "__mro__"):
++                # Skip the first class in MRO as it's the current class
++                for base_cls in node.obj.__mro__[1:]:
++                    if hasattr(base_cls, "pytestmark"):
++                        base_marks = base_cls.pytestmark
++                        if not isinstance(base_marks, list):
++                            base_marks = [base_marks]
++                        for mark in base_marks:
++                            mark_obj = getattr(mark, "mark", mark)
++                            if name is None or getattr(mark_obj, "name", None) == name:
++                                yield node, mark_obj
+ 
+     @overload
+     def get_closest_marker(self, name: str) -> Optional[Mark]:

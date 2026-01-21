@@ -1,0 +1,37 @@
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 52f7ea45ad..71c903fd00 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -1624,6 +1624,17 @@ def __new__(cls, p, q=None, gcd=None):
+ 
+             q = 1
+             gcd = 1
++        
++        # Handle the case where both p and q are strings
++        if isinstance(p, str) and isinstance(q, str):
++            try:
++                fp = fractions.Fraction(p)
++                fq = fractions.Fraction(q)
++                result = fp / fq
++                return Rational(result.numerator, result.denominator, 1)
++            except (ValueError, TypeError):
++                # If conversion fails, fall back to the original logic
++                pass
+ 
+         if not isinstance(p, SYMPY_INTS):
+             p = Rational(p)
+diff --git a/sympy/core/tests/test_numbers.py b/sympy/core/tests/test_numbers.py
+index 8baf408933..2daec9cda6 100644
+--- a/sympy/core/tests/test_numbers.py
++++ b/sympy/core/tests/test_numbers.py
+@@ -347,6 +347,10 @@ def test_Rational_new():
+     assert Rational('1e2/1e-2') == Rational(10000)
+     assert Rational('1 234') == Rational(1234)
+     assert Rational('1/1 234') == Rational(1, 1234)
++    # Test string inputs for both numerator and denominator
++    assert Rational('0.5', '100') == Rational(1, 200)
++    assert Rational('1.5', '10') == Rational(3, 20)
++    assert Rational('0.25', '0.5') == Rational(1, 2)
+     assert Rational(-1, 0) is S.ComplexInfinity
+     assert Rational(1, 0) is S.ComplexInfinity
+     # Make sure Rational doesn't lose precision on Floats

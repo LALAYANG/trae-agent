@@ -1,0 +1,21 @@
+diff --git a/django/forms/models.py b/django/forms/models.py
+index 192d9fad94..9394b60c59 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -630,8 +630,16 @@ def modelform_factory(
+     # creating needs to inherit from the parent's inner meta.
+     bases = (form.Meta,) if hasattr(form, "Meta") else ()
+     Meta = type("Meta", bases, attrs)
++    
++    # Check if formfield_callback is provided directly
+     if formfield_callback:
++        # Direct parameter takes precedence
+         Meta.formfield_callback = staticmethod(formfield_callback)
++    elif hasattr(form, 'Meta') and hasattr(form.Meta, 'formfield_callback'):
++        # Use the formfield_callback from the parent form's Meta class if available
++        formfield_callback = form.Meta.formfield_callback
++        Meta.formfield_callback = staticmethod(formfield_callback)
++        
+     # Give this new form class a reasonable name.
+     class_name = model.__name__ + "Form"
+ 

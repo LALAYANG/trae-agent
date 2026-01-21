@@ -1,0 +1,35 @@
+diff --git a/django/core/management/base.py b/django/core/management/base.py
+index abc6f79a15..3306701081 100644
+--- a/django/core/management/base.py
++++ b/django/core/management/base.py
+@@ -70,6 +70,30 @@ class CommandParser(ArgumentParser):
+             super().error(message)
+         else:
+             raise CommandError("Error: %s" % message)
++    
++    def add_subparsers(self, **kwargs):
++        """
++        Override the add_subparsers method to ensure that the returned
++        _SubParsersAction propagates the special error handling properties to
++        all subparsers it creates.
++        """
++        # Create the _SubParsersAction instance
++        subparsers_action = super().add_subparsers(**kwargs)
++        
++        # Store the original add_parser method
++        original_add_parser = subparsers_action.add_parser
++        
++        # Define a wrapper that passes our special properties to subparsers
++        def add_parser_wrapper(name, **subparser_kwargs):
++            # Pass missing_args_message and called_from_command_line to the subparser
++            subparser_kwargs.setdefault('missing_args_message', self.missing_args_message)
++            subparser_kwargs.setdefault('called_from_command_line', self.called_from_command_line)
++            return original_add_parser(name, **subparser_kwargs)
++        
++        # Replace the original add_parser method with our wrapper
++        subparsers_action.add_parser = add_parser_wrapper
++        
++        return subparsers_action
+ 
+ 
+ def handle_default_options(options):

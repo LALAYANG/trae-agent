@@ -1,0 +1,144 @@
+diff --git a/sympy/core/__init__.py b/sympy/core/__init__.py
+index c7688b631..4211603d4 100644
+--- a/sympy/core/__init__.py
++++ b/sympy/core/__init__.py
+@@ -28,6 +28,8 @@
+ from .exprtools import gcd_terms, factor_terms, factor_nc
+ from .evaluate import evaluate
+ 
++# Power expansion patch for TensorProduct is applied in sympy.physics.quantum
++
+ # expose singletons
+ Catalan = S.Catalan
+ EulerGamma = S.EulerGamma
+diff --git a/sympy/physics/quantum/__init__.py b/sympy/physics/quantum/__init__.py
+index 811fe7f1c..e3af3ef20 100644
+--- a/sympy/physics/quantum/__init__.py
++++ b/sympy/physics/quantum/__init__.py
+@@ -54,3 +54,6 @@
+ from . import constants
+ from .constants import *
+ __all__.extend(constants.__all__)
++
++# Import the power patch to handle powers of TensorProducts
++from . import power_patch
+diff --git a/sympy/physics/quantum/tensorproduct.py b/sympy/physics/quantum/tensorproduct.py
+index 9dd10d219..79f81c125 100644
+--- a/sympy/physics/quantum/tensorproduct.py
++++ b/sympy/physics/quantum/tensorproduct.py
+@@ -243,6 +243,7 @@ def _eval_expand_tensorproduct(self, **hints):
+         args = self.args
+         add_args = []
+         stop = False
++        
+         for i in range(len(args)):
+             if isinstance(args[i], Add):
+                 for aa in args[i].args:
+@@ -251,11 +252,23 @@ def _eval_expand_tensorproduct(self, **hints):
+                         tp = tp._eval_expand_tensorproduct()
+                     add_args.append(tp)
+                 break
++            elif isinstance(args[i], Pow):
++                # Handle powers within TensorProduct arguments
++                base = args[i].base
++                exp = args[i].exp
++                if exp.is_Integer and exp > 0:
++                    # For positive integer powers, expand
++                    tp = TensorProduct(*args[:i] + (base**exp,) + args[i + 1:])
++                    if isinstance(tp, TensorProduct):
++                        tp = tp._eval_expand_tensorproduct()
++                    return tp
+ 
+         if add_args:
+             return Add(*add_args)
+         else:
+-            return self
++            # Apply tensor_product_simp to handle any remaining simplifications
++            result = tensor_product_simp(self)
++            return result
+ 
+     def _eval_trace(self, **kwargs):
+         indices = kwargs.get('indices', None)
+@@ -308,15 +321,32 @@ def tensor_product_simp_Mul(e):
+         >>> tensor_product_simp_Mul(e)
+         (A*C)x(B*D)
+ 
++    It also handles powers of TensorProducts:
++
++        >>> t = TensorProduct(A,B)**2
++        >>> tensor_product_simp_Mul(t)
++        (A**2)x(B**2)
++
+     """
+     # TODO: This won't work with Muls that have other composites of
+     # TensorProducts, like an Add, Pow, Commutator, etc.
+     # TODO: This only works for the equivalent of single Qbit gates.
+     if not isinstance(e, Mul):
++        # Handle powers of TensorProducts
++        if isinstance(e, Pow) and isinstance(e.base, TensorProduct) and e.exp.is_Integer and e.exp > 0:
++            # For positive integer powers, distribute the power to each element
++            return TensorProduct(*[arg**e.exp for arg in e.base.args])
+         return e
++        
+     c_part, nc_part = e.args_cnc()
+     n_nc = len(nc_part)
+     if n_nc == 0 or n_nc == 1:
++        # If there's only one non-commutative part and it's a Pow with TensorProduct base
++        if n_nc == 1 and isinstance(nc_part[0], Pow) and isinstance(nc_part[0].base, TensorProduct):
++            if nc_part[0].exp.is_Integer and nc_part[0].exp > 0:
++                # For positive integer powers, distribute the power to each element
++                tp_args = [arg**nc_part[0].exp for arg in nc_part[0].base.args]
++                return Mul(*c_part) * TensorProduct(*tp_args)
+         return e
+     elif e.has(TensorProduct):
+         current = nc_part[0]
+@@ -334,6 +364,20 @@ def tensor_product_simp_Mul(e):
+                     )
+                 for i in range(len(new_args)):
+                     new_args[i] = new_args[i] * next.args[i]
++            elif isinstance(next, Pow) and isinstance(next.base, TensorProduct):
++                # Handle powers of TensorProducts in the multiplication chain
++                if n_terms != len(next.base.args):
++                    raise QuantumError(
++                        'TensorProducts of different lengths: %r and %r' %
++                        (current, next.base)
++                    )
++                if next.exp.is_Integer and next.exp > 0:
++                    for i in range(len(new_args)):
++                        new_args[i] = new_args[i] * next.base.args[i]**next.exp
++                else:
++                    # For non-integer powers, just multiply by the whole expression
++                    for i in range(len(new_args)):
++                        new_args[i] = new_args[i] * next
+             else:
+                 # this won't quite work as we don't want next in the
+                 # TensorProduct
+@@ -378,11 +422,27 @@ def tensor_product_simp(e, **hints):
+     >>> tensor_product_simp(e**2)
+     (A*C)x(B*D)**2
+ 
++    It also works with powers of TensorProducts:
++
++    >>> t = TensorProduct(A,B)**2
++    >>> tensor_product_simp(t)
++    (A**2)x(B**2)
++
+     """
+     if isinstance(e, Add):
+         return Add(*[tensor_product_simp(arg) for arg in e.args])
+     elif isinstance(e, Pow):
+-        return tensor_product_simp(e.base) ** e.exp
++        if isinstance(e.base, TensorProduct):
++            # Handle powers of TensorProducts
++            if e.exp.is_Integer and e.exp > 0:
++                # For positive integer powers, distribute the power to each element
++                return TensorProduct(*[arg**e.exp for arg in e.base.args])
++            else:
++                # For other cases, just simplify the base
++                return tensor_product_simp(e.base) ** e.exp
++        else:
++            # For other Pow expressions, simplify the base
++            return tensor_product_simp(e.base) ** e.exp
+     elif isinstance(e, Mul):
+         return tensor_product_simp_Mul(e)
+     elif isinstance(e, Commutator):

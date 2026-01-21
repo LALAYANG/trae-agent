@@ -1,0 +1,148 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 5203e3232c..6213df589d 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -2494,6 +2494,39 @@ class _AxesBase(martist.Artist):
+         xys = np.asarray(xys)
+         if not np.any(np.isfinite(xys)):
+             return
++        
++        # If this is a twinned axis, don't update the original axis's dataLim
++        if hasattr(self, '_twinned_with'):
++            # For twinx (sharing x-axis), don't update the original axis's y limits
++            if self.xaxis is self._twinned_with.xaxis:
++                # Make sure we're not modifying the original axis's dataLim
++                original_datalim = self._twinned_with.dataLim.frozen()
++                
++                # Update our own dataLim
++                self.dataLim.update_from_data_xy(xys, self.ignore_existing_data_limits,
++                                                updatex=updatex, updatey=updatey)
++                
++                # Restore the original axis's dataLim
++                self._twinned_with.dataLim = original_datalim
++                
++                self.ignore_existing_data_limits = False
++                return
++            # For twiny (sharing y-axis), don't update the original axis's x limits
++            elif self.yaxis is self._twinned_with.yaxis:
++                # Make sure we're not modifying the original axis's dataLim
++                original_datalim = self._twinned_with.dataLim.frozen()
++                
++                # Update our own dataLim
++                self.dataLim.update_from_data_xy(xys, self.ignore_existing_data_limits,
++                                                updatex=updatex, updatey=updatey)
++                
++                # Restore the original axis's dataLim
++                self._twinned_with.dataLim = original_datalim
++                
++                self.ignore_existing_data_limits = False
++                return
++        
++        # Normal case (not a twinned axis)
+         self.dataLim.update_from_data_xy(xys, self.ignore_existing_data_limits,
+                                          updatex=updatex, updatey=updatey)
+         self.ignore_existing_data_limits = False
+@@ -4433,6 +4466,9 @@ class _AxesBase(martist.Artist):
+         For those who are 'picking' artists while using twinx, pick
+         events are only called for the artists in the top-most Axes.
+         """
++        # Store the original dataLim
++        original_dataLim = self.dataLim.frozen()
++        
+         ax2 = self._make_twin_axes(sharex=self)
+         ax2.yaxis.tick_right()
+         ax2.yaxis.set_label_position('right')
+@@ -4441,6 +4477,41 @@ class _AxesBase(martist.Artist):
+         self.yaxis.tick_left()
+         ax2.xaxis.set_visible(False)
+         ax2.patch.set_visible(False)
++        
++        # Initialize the y limits of the twin axis to infinity
++        ax2.dataLim.intervaly = (float('inf'), -float('inf'))
++        
++        # Create a custom add_collection method for the twin axis to prevent
++        # changes to the original axis's dataLim
++        original_add_collection = ax2.add_collection
++        def custom_add_collection(self_ax, collection, autolim=True):
++            # Call the original add_collection method
++            result = original_add_collection(collection, autolim=autolim)
++            
++            # Restore the original axis's dataLim
++            self.dataLim = original_dataLim
++            
++            return result
++        
++        # Apply the custom method
++        import types
++        ax2.add_collection = types.MethodType(custom_add_collection, ax2)
++        
++        # Create a custom plot method for the twin axis to prevent
++        # changes to the original axis's dataLim
++        original_plot = ax2.plot
++        def custom_plot(self_ax, *args, **kwargs):
++            # Call the original plot method
++            result = original_plot(*args, **kwargs)
++            
++            # Restore the original axis's dataLim
++            self.dataLim = original_dataLim
++            
++            return result
++        
++        # Apply the custom method
++        ax2.plot = types.MethodType(custom_plot, ax2)
++        
+         return ax2
+ 
+     def twiny(self):
+@@ -4463,6 +4534,9 @@ class _AxesBase(martist.Artist):
+         For those who are 'picking' artists while using twiny, pick
+         events are only called for the artists in the top-most Axes.
+         """
++        # Store the original dataLim
++        original_dataLim = self.dataLim.frozen()
++        
+         ax2 = self._make_twin_axes(sharey=self)
+         ax2.xaxis.tick_top()
+         ax2.xaxis.set_label_position('top')
+@@ -4470,6 +4544,41 @@ class _AxesBase(martist.Artist):
+         self.xaxis.tick_bottom()
+         ax2.yaxis.set_visible(False)
+         ax2.patch.set_visible(False)
++        
++        # Initialize the x limits of the twin axis to infinity
++        ax2.dataLim.intervalx = (float('inf'), -float('inf'))
++        
++        # Create a custom add_collection method for the twin axis to prevent
++        # changes to the original axis's dataLim
++        original_add_collection = ax2.add_collection
++        def custom_add_collection(self_ax, collection, autolim=True):
++            # Call the original add_collection method
++            result = original_add_collection(collection, autolim=autolim)
++            
++            # Restore the original axis's dataLim
++            self.dataLim = original_dataLim
++            
++            return result
++        
++        # Apply the custom method
++        import types
++        ax2.add_collection = types.MethodType(custom_add_collection, ax2)
++        
++        # Create a custom plot method for the twin axis to prevent
++        # changes to the original axis's dataLim
++        original_plot = ax2.plot
++        def custom_plot(self_ax, *args, **kwargs):
++            # Call the original plot method
++            result = original_plot(*args, **kwargs)
++            
++            # Restore the original axis's dataLim
++            self.dataLim = original_dataLim
++            
++            return result
++        
++        # Apply the custom method
++        ax2.plot = types.MethodType(custom_plot, ax2)
++        
+         return ax2
+ 
+     def get_shared_x_axes(self):

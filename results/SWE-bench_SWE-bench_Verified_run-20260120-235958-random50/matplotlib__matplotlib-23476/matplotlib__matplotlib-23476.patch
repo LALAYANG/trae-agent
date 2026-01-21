@@ -1,0 +1,64 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+index c55864243a..f5102a0d07 100644
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -3041,6 +3041,9 @@ class Figure(FigureBase):
+                 f"This figure was saved with matplotlib version {version} and "
+                 f"is unlikely to function correctly.")
+ 
++        # Store the original dpi value before restoring the state
++        original_dpi = state.get('_dpi', None)
++        
+         self.__dict__ = state
+ 
+         # re-initialise some of the unstored state information
+@@ -3056,6 +3059,12 @@ class Figure(FigureBase):
+             pylab_helpers.Gcf._set_new_active_manager(mgr)
+             plt.draw_if_interactive()
+ 
++        # Ensure the DPI value doesn't change during unpickling
++        # This fixes the issue on M1 Macs where DPI gets doubled
++        if original_dpi is not None and self._dpi != original_dpi:
++            self._dpi = original_dpi
++            self.dpi_scale_trans.clear().scale(original_dpi)
++            
+         self.stale = True
+ 
+     def add_axobserver(self, func):
+diff --git a/lib/matplotlib/tests/test_pickle.py b/lib/matplotlib/tests/test_pickle.py
+index 0d0a5e5977..43aa0c01a3 100644
+--- a/lib/matplotlib/tests/test_pickle.py
++++ b/lib/matplotlib/tests/test_pickle.py
+@@ -237,3 +237,32 @@ def test_dynamic_norm():
+ def test_vertexselector():
+     line, = plt.plot([0, 1], picker=True)
+     pickle.loads(pickle.dumps(VertexSelector(line)))
++
++
++def test_figure_dpi_preserved():
++    """Test that figure DPI is preserved when pickling/unpickling."""
++    # Create a figure with a non-default DPI
++    fig = plt.figure(dpi=150)
++    initial_dpi = fig.dpi
++    
++    # Pickle and unpickle
++    pkl = BytesIO()
++    pickle.dump(fig, pkl, pickle.HIGHEST_PROTOCOL)
++    pkl.seek(0)
++    fig2 = pickle.load(pkl)
++    
++    # Check that DPI is preserved
++    assert fig2.dpi == initial_dpi, "DPI changed during pickling/unpickling"
++    
++    # Pickle and unpickle again to ensure it doesn't change on subsequent loads
++    pkl = BytesIO()
++    pickle.dump(fig2, pkl, pickle.HIGHEST_PROTOCOL)
++    pkl.seek(0)
++    fig3 = pickle.load(pkl)
++    
++    # Check that DPI is still preserved
++    assert fig3.dpi == initial_dpi, "DPI changed on second pickling/unpickling"
++    
++    plt.close(fig)
++    plt.close(fig2)
++    plt.close(fig3)

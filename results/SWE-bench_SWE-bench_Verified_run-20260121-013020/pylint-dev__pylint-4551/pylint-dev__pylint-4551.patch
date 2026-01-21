@@ -1,0 +1,70 @@
+diff --git a/pylint/pyreverse/inspector.py b/pylint/pyreverse/inspector.py
+index 8fa12202..d8297ad2 100644
+--- a/pylint/pyreverse/inspector.py
++++ b/pylint/pyreverse/inspector.py
+@@ -166,6 +166,12 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+             for assignattr in assignattrs:
+                 if not isinstance(assignattr, astroid.Unknown):
+                     self.handle_assignattr_type(assignattr, node)
++        
++        # Extract type hints from method parameters
++        for method in node.mymethods():
++            if method.name == '__init__':
++                self.extract_type_hints_from_method(method, node)
++        
+         # resolve implemented interface
+         try:
+             node.implements = list(interfaces(node, self.inherited_interfaces))
+@@ -235,6 +241,52 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+             parent.instance_attrs_type[node.attrname] = list(current | values)
+         except astroid.InferenceError:
+             pass
++            
++    def extract_type_hints_from_method(self, method, parent):
++        """Extract type hints from method parameters and add them to instance_attrs_type
++        
++        This is particularly useful for __init__ methods where parameters often become instance attributes
++        """
++        if not method.args or not hasattr(method.args, 'args') or not method.args.args:
++            return
++            
++        # Check if there are any annotations
++        if not hasattr(method.args, 'annotations') or not method.args.annotations:
++            return
++            
++        # Process each parameter that has a type annotation
++        for i, param in enumerate(method.args.args):
++            # Skip 'self' parameter
++            if param.name == 'self':
++                continue
++                
++            # Check if parameter has a type annotation
++            if i < len(method.args.annotations) and method.args.annotations[i]:
++                annotation = method.args.annotations[i]
++                
++                # Find assignments in the method body that assign this parameter to an instance attribute
++                for node in method.nodes_of_class(astroid.node_classes.AssignAttr):
++                    if (isinstance(node.expr, astroid.node_classes.Name) and 
++                        node.expr.name == 'self' and 
++                        node.attrname == param.name):
++                        
++                        # Get the type name from the annotation
++                        type_name = None
++                        if isinstance(annotation, astroid.node_classes.Name):
++                            type_name = annotation.name
++                        elif isinstance(annotation, astroid.node_classes.Attribute):
++                            type_name = annotation.as_string()
++                            
++                        if type_name:
++                            # Create a class representation for the type
++                            try:
++                                inferred_type = next(annotation.infer())
++                                if inferred_type is not astroid.Uninferable:
++                                    # Replace existing type information with the type hint
++                                    # This ensures the type hint takes precedence over the default value
++                                    parent.instance_attrs_type[param.name] = [inferred_type]
++                            except astroid.InferenceError:
++                                pass
+ 
+     def visit_import(self, node):
+         """visit an astroid.Import node

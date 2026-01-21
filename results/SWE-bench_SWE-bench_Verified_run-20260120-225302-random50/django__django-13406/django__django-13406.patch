@@ -1,0 +1,87 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index b48d0df9c0..6505d636ce 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -238,7 +238,9 @@ class QuerySet:
+     def __getstate__(self):
+         # Force the cache to be fully populated.
+         self._fetch_all()
+-        return {**self.__dict__, DJANGO_VERSION_PICKLE_KEY: django.__version__}
++        obj_dict = self.__dict__.copy()
++        obj_dict[DJANGO_VERSION_PICKLE_KEY] = django.__version__
++        return obj_dict
+ 
+     def __setstate__(self, state):
+         pickled_version = state.get(DJANGO_VERSION_PICKLE_KEY)
+@@ -258,6 +260,16 @@ class QuerySet:
+                 stacklevel=2,
+             )
+         self.__dict__.update(state)
++        
++        # Fix for values/values_list queries: ensure the correct iterable class is set
++        # based on the query's structure
++        query = self._query
++        if hasattr(query, 'values_select') and query.values_select:
++            # This is a values() query - set the appropriate iterable class
++            self._iterable_class = ValuesIterable
++            # Set the _fields attribute to match values_select
++            if not hasattr(self, '_fields') or self._fields is None:
++                self._fields = query.values_select
+ 
+     def __repr__(self):
+         data = list(self[:REPR_OUTPUT_SIZE + 1])
+@@ -829,6 +841,8 @@ class QuerySet:
+         fields += tuple(expressions)
+         clone = self._values(*fields, **expressions)
+         clone._iterable_class = ValuesIterable
++        # Store a flag in the query object to indicate this is a values query
++        clone.query.is_values_query = True
+         return clone
+ 
+     def values_list(self, *fields, flat=False, named=False):
+@@ -860,6 +874,10 @@ class QuerySet:
+             else FlatValuesListIterable if flat
+             else ValuesListIterable
+         )
++        # Store a flag in the query object to indicate this is a values_list query
++        clone.query.is_values_list_query = True
++        clone.query.values_list_flat = flat
++        clone.query.values_list_named = named
+         return clone
+ 
+     def dates(self, field_name, kind, order='ASC'):
+diff --git a/django/db/models/utils.py b/django/db/models/utils.py
+index 989667dc8c..dd464a906c 100644
+--- a/django/db/models/utils.py
++++ b/django/db/models/utils.py
+@@ -28,3 +28,30 @@ def resolve_callables(mapping):
+     """
+     for k, v in mapping.items():
+         yield k, v() if callable(v) else v
++
++
++def fix_values_queryset(queryset):
++    """
++    Fix a queryset after its query has been replaced with an unpickled query
++    from a values() or values_list() queryset.
++    
++    Args:
++        queryset: A QuerySet whose query has been replaced with a pickled values query
++        
++    Returns:
++        A new QuerySet that will return dictionaries instead of model instances
++    """
++    from django.db.models import QuerySet
++    from django.db.models.query import ValuesIterable
++    
++    # Create a new queryset with the same query
++    new_qs = QuerySet(model=queryset.model, query=queryset.query, using=queryset._db)
++    
++    # Check if this is a values query by looking for values_select in the query
++    if hasattr(queryset.query, 'values_select') and queryset.query.values_select:
++        # This is a values query - set the appropriate iterable class
++        new_qs._iterable_class = ValuesIterable
++        # Set the _fields attribute to match values_select
++        new_qs._fields = queryset.query.values_select
++    
++    return new_qs

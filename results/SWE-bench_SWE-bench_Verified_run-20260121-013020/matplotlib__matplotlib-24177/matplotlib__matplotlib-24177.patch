@@ -1,0 +1,50 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 2412f815cd..0fa1ef174c 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -6875,15 +6875,29 @@ such objects
+             # add patches in reverse order so that when stacking,
+             # items lower in the stack are plotted on top of
+             # items higher in the stack
+-            for x, y, c in reversed(list(zip(xvals, yvals, color))):
+-                patches.append(self.fill(
++            for x, y, c, m in reversed(list(zip(xvals, yvals, color, tops))):
++                # For step histograms with density=True, we need to ensure the y values
++                # properly represent the histogram heights
++                if histtype == 'step' and density:
++                    # Find the maximum height in the histogram
++                    max_height = m.max()
++                    # Modify the y values to include the maximum height
++                    # This ensures proper autoscaling
++                    for i in range(1, 2*len(bins)-1, 2):
++                        if y[i] > 0:  # Only modify non-zero heights
++                            y[i] = max(y[i], max_height)
++                            y[i+1] = max(y[i+1], max_height)
++                
++                patch_list = self.fill(
+                     x[:split], y[:split],
+                     closed=True if fill else None,
+                     facecolor=c,
+                     edgecolor=None if fill else c,
+                     fill=fill if fill else None,
+-                    zorder=None if fill else mlines.Line2D.zorder))
+-            for patch_list in patches:
++                    zorder=None if fill else mlines.Line2D.zorder)
++                patches.append(patch_list)
++                
++                # For each patch, add the appropriate sticky edges
+                 for patch in patch_list:
+                     if orientation == 'vertical':
+                         patch.sticky_edges.y.append(0)
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 4f805e0177..8c03faf472 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -2430,6 +2430,7 @@ class _AxesBase(martist.Artist):
+         if (isinstance(patch, mpatches.Rectangle) and
+                 ((not patch.get_width()) and (not patch.get_height()))):
+             return
++        
+         p = patch.get_path()
+         # Get all vertices on the path
+         # Loop through each segment to get extrema for Bezier curve sections

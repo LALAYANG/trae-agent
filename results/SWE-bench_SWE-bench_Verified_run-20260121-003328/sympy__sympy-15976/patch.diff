@@ -1,0 +1,18 @@
+diff --git a/sympy/printing/mathml.py b/sympy/printing/mathml.py
+index 3f8b8d49e..6580673eb 100644
+--- a/sympy/printing/mathml.py
++++ b/sympy/printing/mathml.py
+@@ -772,6 +772,13 @@ def translate(s):
+             else:
+                 return s
+ 
++        # For MathML presentation, if the symbol name doesn't contain explicit
++        # subscripts or superscripts, we use the full name directly
++        if '_' not in sym.name and '^' not in sym.name and '__' not in sym.name:
++            x.appendChild(self.dom.createTextNode(sym.name))
++            return x
++            
++        # Otherwise, process the name with split_super_sub as usual
+         name, supers, subs = split_super_sub(sym.name)
+         name = translate(name)
+         supers = [translate(sup) for sup in supers]

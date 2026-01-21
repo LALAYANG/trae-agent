@@ -1,0 +1,371 @@
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 32b24ef1..226ab54e 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -741,6 +741,155 @@ class DataArray(AbstractArray, DataWithCoords):
+     def loc(self) -> _LocIndexer:
+         """Attribute for location based indexing like pandas."""
+         return _LocIndexer(self)
++        
++    def safe_loc(self, indexers):
++        """A version of .loc that handles dimensions with special names like 'method'.
++        
++        This method provides a workaround for the issue where dimensions with names
++        that conflict with pandas parameters (like 'method' or 'tolerance') cause
++        errors when using .loc[].
++        
++        Parameters
++        ----------
++        indexers : dict
++            A dict with keys matching dimensions and values given by scalars,
++            slices or arrays of tick labels.
++            
++        Returns
++        -------
++        obj : DataArray
++            A new DataArray with the same contents as this DataArray, except the
++            data and each dimension is indexed by the appropriate indexers.
++        
++        Examples
++        --------
++        >>> da = xr.DataArray(np.zeros((2, 2)), 
++        ...                   dims=['x', 'method'],
++        ...                   coords={'x': [1, 2], 'method': ['a', 'b']})
++        >>> da.safe_loc({'x': 1, 'method': 'a'})
++        
++        See Also
++        --------
++        DataArray.safe_sel
++        """
++        if not isinstance(indexers, dict):
++            return self.loc[indexers]
++            
++        # Check if any dimension names might conflict with pandas parameters
++        special_dims = {'method', 'tolerance'}
++        
++        # If any special dimensions exist, use a temporary rename
++        special_dims_in_use = special_dims.intersection(self.dims)
++        if special_dims_in_use:
++            # Create a mapping of original dim names to temporary ones
++            rename_dict = {dim: f"_{dim}_tmp" for dim in special_dims_in_use}
++            
++            # Create reverse mapping for the indexers
++            indexers_renamed = {}
++            for k, v in indexers.items():
++                if k in rename_dict:
++                    # This is a special dimension, use its temporary name
++                    indexers_renamed[rename_dict[k]] = v
++                else:
++                    # Regular dimension, keep as is
++                    indexers_renamed[k] = v
++            
++            # Rename dimensions, apply indexing, then rename back
++            result = self.rename(rename_dict).loc[indexers_renamed].rename({v: k for k, v in rename_dict.items()})
++            return result
++        else:
++            # No special dimensions, use normal .loc
++            return self.loc[indexers]
++            
++    def safe_sel(self, indexers=None, method=None, tolerance=None, drop=False, **indexers_kwargs):
++        """A version of .sel that handles dimensions with special names like 'method'.
++        
++        This method provides a workaround for the issue where dimensions with names
++        that conflict with pandas parameters (like 'method' or 'tolerance') cause
++        errors when using .sel().
++        
++        Parameters
++        ----------
++        indexers : dict, optional
++            A dict with keys matching dimensions and values given by scalars,
++            slices or arrays of tick labels.
++        method : {None, "nearest", "pad", "ffill", "backfill", "bfill"}, optional
++            Method to use for inexact matches.
++        tolerance : optional
++            Maximum distance between original and new labels for inexact matches.
++        drop : bool, optional
++            If ``drop=True``, drop coordinates variables in `indexers` instead
++            of making them scalar.
++        **indexers_kwargs : {dim: indexer, ...}, optional
++            The keyword arguments form of ``indexers``.
++            
++        Returns
++        -------
++        obj : DataArray
++            A new DataArray with the same contents as this DataArray, except the
++            data and each dimension is indexed by the appropriate indexers.
++        
++        Examples
++        --------
++        >>> da = xr.DataArray(np.zeros((2, 2)), 
++        ...                   dims=['x', 'method'],
++        ...                   coords={'x': [1, 2], 'method': ['a', 'b']})
++        >>> da.safe_sel(x=1, method='a')
++        
++        Notes
++        -----
++        This method works by temporarily renaming dimensions with special names,
++        applying the selection, and then renaming them back. Note that if you select
++        a specific value for a special dimension (like method='a'), the result will
++        still include all values for that dimension. To get a specific value, you
++        can index the result with `result['method'].values[0]`.
++        
++        See Also
++        --------
++        DataArray.safe_loc
++        """
++        # Combine indexers from dict and kwargs
++        if indexers is None:
++            indexers = {}
++        combined_indexers = {**indexers, **indexers_kwargs}
++        
++        # Check if any dimension names might conflict with pandas parameters
++        special_dims = {'method', 'tolerance'}
++        
++        # If any special dimensions exist, use a temporary rename
++        special_dims_in_use = special_dims.intersection(self.dims)
++        if special_dims_in_use:
++            # Create a mapping of original dim names to temporary ones
++            rename_dict = {dim: f"_{dim}_tmp" for dim in special_dims_in_use}
++            
++            # Create reverse mapping for the indexers
++            indexers_renamed = {}
++            for k, v in combined_indexers.items():
++                if k in rename_dict:
++                    # This is a special dimension, use its temporary name
++                    indexers_renamed[rename_dict[k]] = v
++                else:
++                    # Regular dimension, keep as is
++                    indexers_renamed[k] = v
++            
++            # Rename dimensions, apply indexing, then rename back
++            renamed_array = self.rename(rename_dict)
++            
++            # We need to be careful about passing 'method' and 'tolerance' if they're dimension names
++            if 'method' in special_dims_in_use:
++                # Don't pass method parameter to avoid conflict
++                result = renamed_array.sel(indexers_renamed, drop=drop, tolerance=tolerance)
++            elif 'tolerance' in special_dims_in_use:
++                # Don't pass tolerance parameter to avoid conflict
++                result = renamed_array.sel(indexers_renamed, drop=drop, method=method)
++            else:
++                result = renamed_array.sel(indexers_renamed, drop=drop, method=method, tolerance=tolerance)
++                
++            # Rename back to original dimension names
++            return result.rename({v: k for k, v in rename_dict.items()})
++        else:
++            # No special dimensions, use normal .sel
++            return self.sel(combined_indexers, method=method, tolerance=tolerance, drop=drop)
+ 
+     @property
+     def attrs(self) -> Dict[Hashable, Any]:
+@@ -1194,7 +1343,12 @@ class DataArray(AbstractArray, DataWithCoords):
+         --------
+         Dataset.sel
+         DataArray.isel
++        DataArray.safe_sel : Version of sel that handles special dimension names
+ 
++        Notes
++        -----
++        If a dimension name conflicts with a pandas parameter like 'method' or
++        'tolerance', this will raise an error. Use the `safe_sel` method instead.
+         """
+         ds = self._to_temp_dataset().sel(
+             indexers=indexers,
+diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py
+index dbac288c..29e6497e 100644
+--- a/xarray/core/dataset.py
++++ b/xarray/core/dataset.py
+@@ -1382,6 +1382,153 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+         and only when the key is a dict of the form {dim: labels}.
+         """
+         return _LocIndexer(self)
++        
++    def safe_loc(self, indexers):
++        """A version of .loc that handles dimensions with special names like 'method'.
++        
++        This method provides a workaround for the issue where dimensions with names
++        that conflict with pandas parameters (like 'method' or 'tolerance') cause
++        errors when using .loc[].
++        
++        Parameters
++        ----------
++        indexers : dict
++            A dict with keys matching dimensions and values given by scalars,
++            slices or arrays of tick labels.
++            
++        Returns
++        -------
++        obj : Dataset
++            A new Dataset with the same contents as this Dataset, except each
++            variable and dimension is indexed by the appropriate indexers.
++        
++        Examples
++        --------
++        >>> ds = xr.Dataset({'var': (['x', 'method'], np.zeros((2, 2)))},
++        ...                 coords={'x': [1, 2], 'method': ['a', 'b']})
++        >>> ds.safe_loc({'x': 1, 'method': 'a'})
++        
++        See Also
++        --------
++        Dataset.safe_sel
++        """
++        if not isinstance(indexers, dict):
++            return self.loc[indexers]
++            
++        # Check if any dimension names might conflict with pandas parameters
++        special_dims = {'method', 'tolerance'}
++        
++        # If any special dimensions exist, use a temporary rename
++        special_dims_in_use = special_dims.intersection(self.dims)
++        if special_dims_in_use:
++            # Create a mapping of original dim names to temporary ones
++            rename_dict = {dim: f"_{dim}_tmp" for dim in special_dims_in_use}
++            
++            # Create reverse mapping for the indexers
++            indexers_renamed = {}
++            for k, v in indexers.items():
++                if k in rename_dict:
++                    # This is a special dimension, use its temporary name
++                    indexers_renamed[rename_dict[k]] = v
++                else:
++                    # Regular dimension, keep as is
++                    indexers_renamed[k] = v
++            
++            # Rename dimensions, apply indexing, then rename back
++            result = self.rename(rename_dict).loc[indexers_renamed].rename({v: k for k, v in rename_dict.items()})
++            return result
++        else:
++            # No special dimensions, use normal .loc
++            return self.loc[indexers]
++            
++    def safe_sel(self, indexers=None, method=None, tolerance=None, drop=False, **indexers_kwargs):
++        """A version of .sel that handles dimensions with special names like 'method'.
++        
++        This method provides a workaround for the issue where dimensions with names
++        that conflict with pandas parameters (like 'method' or 'tolerance') cause
++        errors when using .sel().
++        
++        Parameters
++        ----------
++        indexers : dict, optional
++            A dict with keys matching dimensions and values given by scalars,
++            slices or arrays of tick labels.
++        method : {None, "nearest", "pad", "ffill", "backfill", "bfill"}, optional
++            Method to use for inexact matches.
++        tolerance : optional
++            Maximum distance between original and new labels for inexact matches.
++        drop : bool, optional
++            If ``drop=True``, drop coordinates variables in `indexers` instead
++            of making them scalar.
++        **indexers_kwargs : {dim: indexer, ...}, optional
++            The keyword arguments form of ``indexers``.
++            
++        Returns
++        -------
++        obj : Dataset
++            A new Dataset with the same contents as this Dataset, except each
++            variable and dimension is indexed by the appropriate indexers.
++        
++        Examples
++        --------
++        >>> ds = xr.Dataset({'var': (['x', 'method'], np.zeros((2, 2)))},
++        ...                 coords={'x': [1, 2], 'method': ['a', 'b']})
++        >>> ds.safe_sel(x=1, method='a')
++        
++        Notes
++        -----
++        This method works by temporarily renaming dimensions with special names,
++        applying the selection, and then renaming them back. Note that if you select
++        a specific value for a special dimension (like method='a'), the result will
++        still include all values for that dimension. To get a specific value, you
++        can index the result with `result['method'].values[0]`.
++        
++        See Also
++        --------
++        Dataset.safe_loc
++        """
++        # Combine indexers from dict and kwargs
++        if indexers is None:
++            indexers = {}
++        combined_indexers = {**indexers, **indexers_kwargs}
++        
++        # Check if any dimension names might conflict with pandas parameters
++        special_dims = {'method', 'tolerance'}
++        
++        # If any special dimensions exist, use a temporary rename
++        special_dims_in_use = special_dims.intersection(self.dims)
++        if special_dims_in_use:
++            # Create a mapping of original dim names to temporary ones
++            rename_dict = {dim: f"_{dim}_tmp" for dim in special_dims_in_use}
++            
++            # Create reverse mapping for the indexers
++            indexers_renamed = {}
++            for k, v in combined_indexers.items():
++                if k in rename_dict:
++                    # This is a special dimension, use its temporary name
++                    indexers_renamed[rename_dict[k]] = v
++                else:
++                    # Regular dimension, keep as is
++                    indexers_renamed[k] = v
++            
++            # Rename dimensions, apply indexing, then rename back
++            renamed_dataset = self.rename(rename_dict)
++            
++            # We need to be careful about passing 'method' and 'tolerance' if they're dimension names
++            if 'method' in special_dims_in_use:
++                # Don't pass method parameter to avoid conflict
++                result = renamed_dataset.sel(indexers_renamed, drop=drop, tolerance=tolerance)
++            elif 'tolerance' in special_dims_in_use:
++                # Don't pass tolerance parameter to avoid conflict
++                result = renamed_dataset.sel(indexers_renamed, drop=drop, method=method)
++            else:
++                result = renamed_dataset.sel(indexers_renamed, drop=drop, method=method, tolerance=tolerance)
++                
++            # Rename back to original dimension names
++            return result.rename({v: k for k, v in rename_dict.items()})
++        else:
++            # No special dimensions, use normal .sel
++            return self.sel(combined_indexers, method=method, tolerance=tolerance, drop=drop)
+ 
+     # FIXME https://github.com/python/mypy/issues/7328
+     @overload
+diff --git a/xarray/core/indexing.py b/xarray/core/indexing.py
+index 843feb04..113ab0cd 100644
+--- a/xarray/core/indexing.py
++++ b/xarray/core/indexing.py
+@@ -188,7 +188,16 @@ def convert_label_indexer(index, label, index_name="", method=None, tolerance=No
+                     )
+                 indexer = index.get_loc(label_value)
+             else:
+-                indexer = index.get_loc(label_value, method=method, tolerance=tolerance)
++                # Handle special dimension names that conflict with pandas parameters
++                if index_name == 'method':
++                    # For 'method' dimension, don't pass method parameter to avoid conflict
++                    indexer = index.get_loc(label_value)
++                elif index_name == 'tolerance':
++                    # For 'tolerance' dimension, don't pass tolerance parameter to avoid conflict
++                    indexer = index.get_loc(label_value, method=method)
++                else:
++                    # Normal case
++                    indexer = index.get_loc(label_value, method=method, tolerance=tolerance)
+         elif label.dtype.kind == "b":
+             indexer = label
+         else:
+@@ -197,7 +206,16 @@ def convert_label_indexer(index, label, index_name="", method=None, tolerance=No
+                     "Vectorized selection is not available along "
+                     "MultiIndex variable: " + index_name
+                 )
+-            indexer = get_indexer_nd(index, label, method, tolerance)
++            # Handle special dimension names that conflict with pandas parameters
++            if index_name == 'method':
++                # For 'method' dimension, don't pass method parameter to avoid conflict
++                indexer = get_indexer_nd(index, label, None, tolerance)
++            elif index_name == 'tolerance':
++                # For 'tolerance' dimension, don't pass tolerance parameter to avoid conflict
++                indexer = get_indexer_nd(index, label, method, None)
++            else:
++                # Normal case
++                indexer = get_indexer_nd(index, label, method, tolerance)
+             if np.any(indexer < 0):
+                 raise KeyError(f"not all values found in index {index_name!r}")
+     return indexer, new_index

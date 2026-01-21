@@ -1,0 +1,29 @@
+diff --git a/sphinx/extension.py b/sphinx/extension.py
+index 7ec6c8518..81367a8ed 100644
+--- a/sphinx/extension.py
++++ b/sphinx/extension.py
+@@ -44,6 +44,8 @@ def verify_needs_extensions(app: "Sphinx", config: Config) -> None:
+     if config.needs_extensions is None:
+         return
+ 
++    from packaging import version
++
+     for extname, reqversion in config.needs_extensions.items():
+         extension = app.extensions.get(extname)
+         if extension is None:
+@@ -51,7 +53,14 @@ def verify_needs_extensions(app: "Sphinx", config: Config) -> None:
+                               'but it is not loaded.'), extname)
+             continue
+ 
+-        if extension.version == 'unknown version' or reqversion > extension.version:
++        if extension.version == 'unknown version':
++            raise VersionRequirementError(__('This project needs the extension %s at least in '
++                                             'version %s and therefore cannot be built with '
++                                             'the loaded version (%s).') %
++                                          (extname, reqversion, extension.version))
++        
++        # Use packaging.version for proper version comparison
++        if version.parse(reqversion) > version.parse(extension.version):
+             raise VersionRequirementError(__('This project needs the extension %s at least in '
+                                              'version %s and therefore cannot be built with '
+                                              'the loaded version (%s).') %

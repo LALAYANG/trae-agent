@@ -1,0 +1,66 @@
+diff --git a/django/template/defaultfilters.py b/django/template/defaultfilters.py
+index 1c844580c6..eacbef2d70 100644
+--- a/django/template/defaultfilters.py
++++ b/django/template/defaultfilters.py
+@@ -679,6 +679,13 @@ def add(value, arg):
+     except (ValueError, TypeError):
+         try:
+             return value + arg
++        except TypeError:
++            # Handle case when one of the arguments is a lazy string (__proxy__ object)
++            # But only for string + lazy string or lazy string + string cases
++            from django.utils.functional import Promise
++            if isinstance(value, (str, Promise)) and isinstance(arg, (str, Promise)):
++                return str(value) + str(arg)
++            return ''
+         except Exception:
+             return ''
+ 
+diff --git a/tests/template_tests/filter_tests/test_add.py b/tests/template_tests/filter_tests/test_add.py
+index 0fcc661f4a..bb53995a38 100644
+--- a/tests/template_tests/filter_tests/test_add.py
++++ b/tests/template_tests/filter_tests/test_add.py
+@@ -2,6 +2,7 @@ from datetime import date, timedelta
+ 
+ from django.template.defaultfilters import add
+ from django.test import SimpleTestCase
++from django.utils.translation import gettext_lazy
+ 
+ from ..utils import setup
+ 
+@@ -9,6 +10,7 @@ from ..utils import setup
+ class AddTests(SimpleTestCase):
+     """
+     Tests for #11687 and #16676
++    And for the issue with lazy strings concatenation
+     """
+ 
+     @setup({'add01': '{{ i|add:"5" }}'})
+@@ -45,9 +47,27 @@ class AddTests(SimpleTestCase):
+     def test_add07(self):
+         output = self.engine.render_to_string('add07', {'d': date(2000, 1, 1), 't': timedelta(10)})
+         self.assertEqual(output, 'Jan. 11, 2000')
++        
++    @setup({'add08': '{{ normal|add:lazy_str }}'})
++    def test_add08(self):
++        """Test adding a normal string with a lazy string."""
++        output = self.engine.render_to_string('add08', {'normal': 'normal_', 'lazy_str': gettext_lazy('lazy')})
++        self.assertEqual(output, 'normal_lazy')
++        
++    @setup({'add09': '{{ lazy_str|add:normal }}'})
++    def test_add09(self):
++        """Test adding a lazy string with a normal string."""
++        output = self.engine.render_to_string('add09', {'lazy_str': gettext_lazy('lazy'), 'normal': '_normal'})
++        self.assertEqual(output, 'lazy_normal')
+ 
+ 
+ class FunctionTests(SimpleTestCase):
+ 
+     def test_add(self):
+         self.assertEqual(add('1', '2'), 3)
++        
++    def test_add_with_lazy_strings(self):
++        """Test adding a string with a lazy string."""
++        lazy_str = gettext_lazy('lazy')
++        self.assertEqual(add('normal_', lazy_str), 'normal_lazy')
++        self.assertEqual(add(lazy_str, '_normal'), 'lazy_normal')

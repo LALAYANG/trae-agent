@@ -4,10 +4,10 @@
 """Anthropic API client wrapper with tool integration."""
 
 import json
-from typing import override
+from typing import Any, override
 
 import anthropic
-from anthropic.types.tool_union_param import TextEditor20250429
+from anthropic.types import ToolTextEditor20250124Param
 
 from trae_agent.tools.base import Tool, ToolCall, ToolResult
 from trae_agent.utils.config import ModelConfig
@@ -19,19 +19,67 @@ from trae_agent.utils.llm_clients.retry_utils import retry_with
 class AnthropicClient(BaseLLMClient):
     """Anthropic client wrapper with tool schema generation."""
 
+    # Prompt caching configuration
+    CACHE_CONTROL_ENABLED: bool = True
+    CACHE_LAST_N_MESSAGES: int = 2  # Cache the last N user/tool messages
+
     def __init__(self, model_config: ModelConfig):
         super().__init__(model_config)
 
+        # Enable prompt caching via beta header
         self.client: anthropic.Anthropic = anthropic.Anthropic(
-            api_key=self.api_key, base_url=self.base_url
+            api_key=self.api_key,
+            base_url=self.base_url,
+            default_headers={"anthropic-beta": "prompt-caching-2024-07-31"},
         )
         self.message_history: list[anthropic.types.MessageParam] = []
-        self.system_message: str | anthropic.NotGiven = anthropic.NOT_GIVEN
+        self.system_message: list[dict[str, Any]] | anthropic.NotGiven = anthropic.NOT_GIVEN
 
     @override
     def set_chat_history(self, messages: list[LLMMessage]) -> None:
         """Set the chat history."""
         self.message_history = self.parse_messages(messages)
+
+    def _apply_cache_control(self) -> None:
+        """Apply cache_control to the last N user/tool messages for prompt caching.
+
+        This follows SWE-agent's approach: cache recent messages that are stable,
+        clear cache marks from older messages to avoid stale caches.
+        """
+        if not self.CACHE_CONTROL_ENABLED:
+            return
+
+        # First, clear all existing cache_control marks
+        for msg in self.message_history:
+            if isinstance(msg.get("content"), list):
+                for item in msg["content"]:
+                    if isinstance(item, dict):
+                        item.pop("cache_control", None)
+
+        # Apply cache_control to the last N user messages (counting from end)
+        n_tagged = 0
+        for msg in reversed(self.message_history):
+            if n_tagged >= self.CACHE_LAST_N_MESSAGES:
+                break
+            if msg.get("role") == "user":
+                content = msg.get("content")
+                if isinstance(content, str):
+                    # Convert string content to list format with cache_control
+                    msg["content"] = [
+                        {
+                            "type": "text",
+                            "text": content,
+                            "cache_control": {"type": "ephemeral"},
+                        }
+                    ]
+                elif isinstance(content, list) and len(content) > 0:
+                    # Add cache_control to first content block
+                    if isinstance(content[0], dict) and content[0].get("type") == "tool_result":
+                        # For tool results, add cache_control at message level
+                        content[0]["cache_control"] = {"type": "ephemeral"}
+                    elif isinstance(content[0], dict):
+                        content[0]["cache_control"] = {"type": "ephemeral"}
+                n_tagged += 1
 
     def _create_anthropic_response(
         self,
@@ -75,9 +123,9 @@ class AnthropicClient(BaseLLMClient):
             for tool in tools:
                 if tool.name == "str_replace_based_edit_tool":
                     tool_schemas.append(
-                        TextEditor20250429(
-                            name="str_replace_based_edit_tool",
-                            type="text_editor_20250429",
+                        ToolTextEditor20250124Param(
+                            name="str_replace_editor",
+                            type="text_editor_20250124",
                         )
                     )
                 elif tool.name == "bash":
@@ -92,6 +140,9 @@ class AnthropicClient(BaseLLMClient):
                             input_schema=tool.get_input_schema(),
                         )
                     )
+
+        # Apply cache control to messages for prompt caching
+        self._apply_cache_control()
 
         # Apply retry decorator to the API call
         retry_decorator = retry_with(
@@ -112,10 +163,14 @@ class AnthropicClient(BaseLLMClient):
                     anthropic.types.MessageParam(role="assistant", content=content_block.text)
                 )
             elif content_block.type == "tool_use":
+                # Map API tool names back to internal tool names
+                tool_name = content_block.name
+                if tool_name == "str_replace_editor":
+                    tool_name = "str_replace_based_edit_tool"
                 tool_calls.append(
                     ToolCall(
                         call_id=content_block.id,
-                        name=content_block.name,
+                        name=tool_name,
                         arguments=content_block.input,  # pyright: ignore[reportArgumentType]
                     )
                 )
@@ -157,7 +212,19 @@ class AnthropicClient(BaseLLMClient):
         anthropic_messages: list[anthropic.types.MessageParam] = []
         for msg in messages:
             if msg.role == "system":
-                self.system_message = msg.content if msg.content else anthropic.NOT_GIVEN
+                # Set system message with cache_control for prompt caching
+                if msg.content and self.CACHE_CONTROL_ENABLED:
+                    self.system_message = [
+                        {
+                            "type": "text",
+                            "text": msg.content,
+                            "cache_control": {"type": "ephemeral"},
+                        }
+                    ]
+                elif msg.content:
+                    self.system_message = [{"type": "text", "text": msg.content}]
+                else:
+                    self.system_message = anthropic.NOT_GIVEN
             elif msg.tool_result:
                 anthropic_messages.append(
                     anthropic.types.MessageParam(

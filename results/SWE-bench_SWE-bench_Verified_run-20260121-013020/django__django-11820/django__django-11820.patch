@@ -1,0 +1,19 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 3ce711f3f1..c9596b8df5 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -1706,7 +1706,13 @@ class Model(metaclass=ModelBase):
+         for field in related_fields:
+             _cls = cls
+             fld = None
+-            for part in field.split(LOOKUP_SEP):
++            parts = field.split(LOOKUP_SEP)
++            for i, part in enumerate(parts):
++                # Special case for 'pk' as the last part of the lookup - it's valid even though
++                # it's not a real field name but an alias
++                if part == 'pk' and i == len(parts) - 1:
++                    break
++                
+                 try:
+                     fld = _cls._meta.get_field(part)
+                     if fld.is_relation:

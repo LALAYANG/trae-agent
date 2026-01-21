@@ -1,0 +1,42 @@
+diff --git a/django/contrib/admin/sites.py b/django/contrib/admin/sites.py
+index 59a4a0364d..74ef4c491e 100644
+--- a/django/contrib/admin/sites.py
++++ b/django/contrib/admin/sites.py
+@@ -420,7 +420,7 @@ class AdminSite:
+     def catch_all_view(self, request, url):
+         if settings.APPEND_SLASH and not url.endswith('/'):
+             urlconf = getattr(request, 'urlconf', None)
+-            path = '%s/' % request.path_info
++            path = '%s/' % request.path
+             try:
+                 match = resolve(path, urlconf)
+             except Resolver404:
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index b1658941ee..244b8eef9e 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -216,6 +216,24 @@ class AdminViewBasicTest(AdminViewBasicTestCase):
+         add_url = reverse('admin:admin_views_article_add')
+         response = self.client.get(add_url[:-1])
+         self.assertRedirects(response, add_url, status_code=301)
++        
++    @override_settings(FORCE_SCRIPT_NAME='/script_name')
++    def test_trailing_slash_with_script_name(self):
++        """
++        If you leave off the trailing slash when using FORCE_SCRIPT_NAME,
++        the app should redirect and add it, while preserving the script name.
++        """
++        # Login since we're not using self.client.login() for this test
++        self.client.force_login(self.superuser)
++        
++        # Get the admin URL without the trailing slash
++        # The test client automatically prepends FORCE_SCRIPT_NAME
++        add_url = reverse('admin:admin_views_article_add')
++        url_without_slash = add_url[:-1]
++        
++        response = self.client.get(url_without_slash)
++        self.assertEqual(response.status_code, 301)
++        self.assertEqual(response['Location'], add_url)
+ 
+     def test_basic_add_GET(self):
+         """

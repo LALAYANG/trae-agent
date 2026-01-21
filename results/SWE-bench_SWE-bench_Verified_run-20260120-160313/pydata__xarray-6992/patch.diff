@@ -1,0 +1,37 @@
+diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py
+index 620f32f8..23770244 100644
+--- a/xarray/core/dataset.py
++++ b/xarray/core/dataset.py
+@@ -4177,7 +4177,8 @@ class Dataset(
+         }
+         variables.update(new_variables)
+ 
+-        coord_names = set(new_variables) | self._coord_names
++        # Only include coordinate names that actually exist in variables
++        coord_names = (set(new_variables) | self._coord_names) & set(variables)
+ 
+         return self._replace(variables, coord_names=coord_names, indexes=indexes)
+ 
+diff --git a/xarray/tests/test_dataset.py b/xarray/tests/test_dataset.py
+index fc2806c7..3466f05d 100644
+--- a/xarray/tests/test_dataset.py
++++ b/xarray/tests/test_dataset.py
+@@ -3252,6 +3252,18 @@ class TestDataset:
+         ds = Dataset(coords={"y": ("x", [1, 2, 3])})
+         with pytest.raises(ValueError, match=r".*not coordinates with an index"):
+             ds.reset_index("y")
++            
++    def test_reset_index_with_drop(self) -> None:
++        # Test case from issue #6992
++        ds = Dataset(coords={"a": ("x", [1, 2, 3]), "b": ("x", ['a', 'b', 'c'])})
++        ds_indexed = ds.set_index(z=['a', 'b'])
++        ds_reset = ds_indexed.reset_index("z", drop=True)
++        
++        # Check that the _coord_names only contains names that exist in _variables
++        assert set(ds_reset._coord_names).issubset(set(ds_reset._variables))
++        
++        # Check that the DataVariables length calculation is non-negative
++        assert len(ds_reset._variables) - len(ds_reset._coord_names) >= 0
+ 
+     def test_reset_index_keep_attrs(self) -> None:
+         coord_1 = DataArray([1, 2], dims=["coord_1"], attrs={"attrs": True})

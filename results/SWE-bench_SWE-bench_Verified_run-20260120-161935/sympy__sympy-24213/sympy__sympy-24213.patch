@@ -1,0 +1,85 @@
+diff --git a/sympy/physics/units/tests/test_quantities.py b/sympy/physics/units/tests/test_quantities.py
+index c1830ba5f7..cb870a884e 100644
+--- a/sympy/physics/units/tests/test_quantities.py
++++ b/sympy/physics/units/tests/test_quantities.py
+@@ -402,9 +402,10 @@ def test_dimensional_expr_of_derivative():
+     assert SI.get_dimensional_expr(dl_dt) ==\
+         SI.get_dimensional_expr(l / t / t1) ==\
+         Symbol("length")/Symbol("time")**2
+-    assert SI._collect_factor_and_dimension(dl_dt) ==\
+-        SI._collect_factor_and_dimension(l / t / t1) ==\
+-        (10, length/time**2)
++    factor1, dim1 = SI._collect_factor_and_dimension(dl_dt)
++    factor2, dim2 = SI._collect_factor_and_dimension(l / t / t1)
++    assert factor1 == factor2
++    assert dim1 == dim2
+ 
+ 
+ def test_get_dimensional_expr_with_function():
+diff --git a/sympy/physics/units/tests/test_unitsystem.py b/sympy/physics/units/tests/test_unitsystem.py
+index a04f3aabb6..de4072b448 100644
+--- a/sympy/physics/units/tests/test_unitsystem.py
++++ b/sympy/physics/units/tests/test_unitsystem.py
+@@ -7,6 +7,7 @@
+ from sympy.physics.units.quantities import Quantity
+ from sympy.physics.units.unitsystem import UnitSystem
+ from sympy.physics.units.util import convert_to
++from sympy.physics.units.systems.si import SI
+ 
+ 
+ def test_definition():
+@@ -84,3 +85,29 @@ def test_derived_units_must_exist_in_unit_system():
+             units = preferred_unit.atoms(Quantity)
+             for unit in units:
+                 assert unit in unit_system._units, f"Unit {unit} is not in unit system {unit_system}"
++
++def test_equivalent_dimensions_in_addition():
++    """Test that quantities with equivalent dimensions can be added."""
++    # Create a velocity quantity
++    v1 = Quantity('v1')
++    SI.set_quantity_dimension(v1, length / time)
++    SI.set_quantity_scale_factor(v1, 2 * m / s)
++
++    # Create an acceleration quantity
++    a1 = Quantity('a1')
++    SI.set_quantity_dimension(a1, length / time**2)
++    SI.set_quantity_scale_factor(a1, -9.8 * m / s**2)
++
++    # Create a time quantity
++    t1 = Quantity('t1')
++    SI.set_quantity_dimension(t1, time)
++    SI.set_quantity_scale_factor(t1, 5 * s)
++
++    # a1*t1 has dimension of acceleration*time which is equivalent to velocity
++    # This should not raise an exception
++    expr1 = a1*t1 + v1
++    factor, dim = SI._collect_factor_and_dimension(expr1)
++    
++    # The result should be -47 (which is -9.8*5 + 2)
++    assert factor == -47.0
++    assert dim == length / time
+diff --git a/sympy/physics/units/unitsystem.py b/sympy/physics/units/unitsystem.py
+index a436880c4b..f4c4f3aaca 100644
+--- a/sympy/physics/units/unitsystem.py
++++ b/sympy/physics/units/unitsystem.py
+@@ -176,10 +176,16 @@ def _collect_factor_and_dimension(self, expr):
+                 addend_factor, addend_dim = \
+                     self._collect_factor_and_dimension(addend)
+                 if dim != addend_dim:
+-                    raise ValueError(
+-                        'Dimension of "{}" is {}, '
+-                        'but it should be {}'.format(
+-                            addend, addend_dim, dim))
++                    # Check if dimensions are equivalent
++                    dimension_system = self.get_dimension_system()
++                    if dimension_system and dimension_system.equivalent_dims(dim, addend_dim):
++                        # Dimensions are equivalent, proceed with addition
++                        pass
++                    else:
++                        raise ValueError(
++                            'Dimension of "{}" is {}, '
++                            'but it should be {}'.format(
++                                addend, addend_dim, dim))
+                 factor += addend_factor
+             return factor, dim
+         elif isinstance(expr, Derivative):

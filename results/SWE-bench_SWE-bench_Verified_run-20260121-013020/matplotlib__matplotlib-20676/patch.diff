@@ -1,0 +1,67 @@
+diff --git a/lib/matplotlib/tests/test_widgets.py b/lib/matplotlib/tests/test_widgets.py
+index 71ebd176f..acfae6a7c 100644
+--- a/lib/matplotlib/tests/test_widgets.py
++++ b/lib/matplotlib/tests/test_widgets.py
+@@ -280,6 +280,34 @@ def test_span_selector_direction():
+         tool.direction = 'invalid_string'
+ 
+ 
++def test_span_selector_interactive_limits():
++    """Test that interactive SpanSelector doesn't modify axis limits."""
++    fig, ax = plt.subplots()
++    ax.plot([10, 20], [10, 20])
++    
++    # Get the initial limits
++    initial_xlim = ax.get_xlim()
++    initial_ylim = ax.get_ylim()
++    
++    # Create a horizontal SpanSelector with interactive=True
++    tool_h = widgets.SpanSelector(ax, lambda min, max: None, 'horizontal', 
++                                  interactive=True)
++    
++    # Check that the limits haven't changed
++    assert ax.get_xlim() == initial_xlim
++    assert ax.get_ylim() == initial_ylim
++    
++    # Create a vertical SpanSelector with interactive=True
++    tool_v = widgets.SpanSelector(ax, lambda min, max: None, 'vertical', 
++                                  interactive=True)
++    
++    # Check that the limits haven't changed
++    assert ax.get_xlim() == initial_xlim
++    assert ax.get_ylim() == initial_ylim
++    
++    plt.close(fig)
++
++
+ def test_tool_line_handle():
+     ax = get_ax()
+ 
+diff --git a/lib/matplotlib/widgets.py b/lib/matplotlib/widgets.py
+index a199e45d4..f40aaf1ad 100644
+--- a/lib/matplotlib/widgets.py
++++ b/lib/matplotlib/widgets.py
+@@ -2156,11 +2156,23 @@ class SpanSelector(_SelectorWidget):
+             self.artists.append(self._rect)
+ 
+     def _setup_edge_handle(self, props):
++        # Save the original axis limits before creating the handles
++        if self.direction == 'horizontal':
++            original_limits = self.ax.get_xlim()
++        else:
++            original_limits = self.ax.get_ylim()
++            
+         self._edge_handles = ToolLineHandles(self.ax, self.extents,
+                                              direction=self.direction,
+                                              line_props=props,
+                                              useblit=self.useblit)
+         self.artists.extend([line for line in self._edge_handles.artists])
++        
++        # Restore the original axis limits after creating the handles
++        if self.direction == 'horizontal':
++            self.ax.set_xlim(original_limits)
++        else:
++            self.ax.set_ylim(original_limits)
+ 
+     def _press(self, event):
+         """Button press event handler."""

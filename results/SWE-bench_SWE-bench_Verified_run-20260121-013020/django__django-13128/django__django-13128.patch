@@ -1,0 +1,175 @@
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index d913658291..00991289d7 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -3,7 +3,7 @@ import datetime
+ import inspect
+ from decimal import Decimal
+ 
+-from django.core.exceptions import EmptyResultSet, FieldError
++from django.core.exceptions import EmptyResultSet, FieldError, FieldDoesNotExist
+ from django.db import NotSupportedError, connection
+ from django.db.models import fields
+ from django.db.models.constants import LOOKUP_SEP
+@@ -63,6 +63,21 @@ class Combinable:
+             )
+             other = Value(other, output_field=output_field)
+ 
++        # Special case for datetime subtraction
++        if connector == self.SUB and not reversed:
++            from django.db.models.fields import DateField, DateTimeField, TimeField
++            if isinstance(self, F) and isinstance(other, F):
++                # We'll handle this in resolve_expression when the fields are known
++                pass
++            elif hasattr(self, 'output_field') and hasattr(other, 'output_field'):
++                lhs_field = getattr(self, 'output_field', None)
++                rhs_field = getattr(other, 'output_field', None)
++                if (lhs_field and rhs_field and
++                    isinstance(lhs_field, (DateField, DateTimeField, TimeField)) and
++                    isinstance(rhs_field, (DateField, DateTimeField, TimeField)) and
++                    type(lhs_field) == type(rhs_field)):
++                    return DateTimeSubtraction(self, other)
++
+         if reversed:
+             return CombinedExpression(other, connector, self)
+         return CombinedExpression(self, connector, other)
+@@ -78,7 +93,21 @@ class Combinable:
+         return self._combine(other, self.ADD, False)
+ 
+     def __sub__(self, other):
+-        return self._combine(other, self.SUB, False)
++        expr = self._combine(other, self.SUB, False)
++        
++        # For F() - F() operations, automatically set output_field to DurationField
++        # when both operands are datetime fields
++        if isinstance(other, F):
++            from django.db.models import DurationField
++            # Create a new CombinedExpression with the output_field set
++            # We can't use ExpressionWrapper here due to circular imports
++            new_expr = CombinedExpression(
++                expr.lhs, expr.connector, expr.rhs, 
++                output_field=DurationField()
++            )
++            return new_expr
++            
++        return expr
+ 
+     def __mul__(self, other):
+         return self._combine(other, self.MUL, False)
+@@ -441,22 +470,72 @@ class CombinedExpression(SQLiteNumericMixin, Expression):
+ 
+     def set_source_expressions(self, exprs):
+         self.lhs, self.rhs = exprs
++        
++    def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
++        c = super().resolve_expression(query, allow_joins, reuse, summarize, for_save)
++        
++        # Check if this is a datetime subtraction after fields have been resolved
++        if c.connector == c.SUB and not hasattr(c, 'output_field'):
++            from django.db.models.fields import DateField, DateTimeField, TimeField
++            lhs, rhs = c.lhs, c.rhs
++            
++            # Get the internal type if available
++            try:
++                lhs_type = lhs.output_field.get_internal_type()
++            except (AttributeError, FieldError):
++                lhs_type = None
++                
++            try:
++                rhs_type = rhs.output_field.get_internal_type()
++            except (AttributeError, FieldError):
++                rhs_type = None
++                
++            # If both are datetime fields of the same type, use DurationField
++            datetime_fields = {'DateField', 'DateTimeField', 'TimeField'}
++            if lhs_type in datetime_fields and lhs_type == rhs_type:
++                from django.db.models import DurationField
++                c.output_field = DurationField()
++                
++        return c
+ 
+     def as_sql(self, compiler, connection):
+         try:
+             lhs_type = self.lhs.output_field.get_internal_type()
+-        except FieldError:
++        except (FieldError, AttributeError):
+             lhs_type = None
+         try:
+             rhs_type = self.rhs.output_field.get_internal_type()
+-        except FieldError:
++        except (FieldError, AttributeError):
+             rhs_type = None
++            
++        # If we're subtracting two F objects that refer to date/time fields
++        if (self.connector == self.SUB and 
++            isinstance(self.lhs, F) and isinstance(self.rhs, F) and
++            lhs_type is None and rhs_type is None):
++            # Try to get the field types from the model fields
++            from django.db.models.fields import DateField, DateTimeField, TimeField
++            try:
++                model = compiler.query.model
++                if model:
++                    lhs_field = model._meta.get_field(self.lhs.name)
++                    rhs_field = model._meta.get_field(self.rhs.name)
++                    if (isinstance(lhs_field, (DateField, DateTimeField, TimeField)) and
++                        isinstance(rhs_field, (DateField, DateTimeField, TimeField)) and
++                        type(lhs_field) == type(rhs_field)):
++                        from django.db.models import DurationField
++                        self.output_field = DurationField()
++                        lhs_type = lhs_field.get_internal_type()
++                        rhs_type = rhs_field.get_internal_type()
++            except (AttributeError, FieldError, FieldDoesNotExist):
++                pass
++                
+         if (
+             not connection.features.has_native_duration_field and
+             'DurationField' in {lhs_type, rhs_type} and
+             lhs_type != rhs_type
+         ):
+             return DurationExpression(self.lhs, self.connector, self.rhs).as_sql(compiler, connection)
++            
+         datetime_fields = {'DateField', 'DateTimeField', 'TimeField'}
+         if self.connector == self.SUB and lhs_type in datetime_fields and lhs_type == rhs_type:
+             return TemporalSubtraction(self.lhs, self.rhs).as_sql(compiler, connection)
+@@ -522,6 +601,16 @@ class TemporalSubtraction(CombinedExpression):
+         return connection.ops.subtract_temporals(self.lhs.output_field.get_internal_type(), lhs, rhs)
+ 
+ 
++class DateTimeSubtraction(CombinedExpression):
++    """
++    Subtracting two date/time fields gives a DurationField.
++    This avoids the need for explicit output_field.
++    """
++    def __init__(self, lhs, rhs):
++        from django.db.models import DurationField
++        super().__init__(lhs, '-', rhs, output_field=DurationField())
++
++
+ @deconstructible
+ class F(Combinable):
+     """An object capable of resolving references to existing query objects."""
+@@ -546,6 +635,24 @@ class F(Combinable):
+     def desc(self, **kwargs):
+         return OrderBy(self, descending=True, **kwargs)
+ 
++    def __sub__(self, other):
++        if isinstance(other, F):
++            # Try to resolve output_fields to see if we're dealing with date/time fields
++            # This is a bit of a hack, but it's the best we can do without changing the ORM's
++            # core expression resolution mechanism
++            try:
++                from django.db.models.fields import DateField, DateTimeField, TimeField
++                if hasattr(self, 'output_field') and hasattr(other, 'output_field'):
++                    lhs_field = self.output_field
++                    rhs_field = other.output_field
++                    if (isinstance(lhs_field, (DateField, DateTimeField, TimeField)) and 
++                        isinstance(rhs_field, (DateField, DateTimeField, TimeField)) and
++                        type(lhs_field) == type(rhs_field)):
++                        return DateTimeSubtraction(self, other)
++            except (ImportError, AttributeError):
++                pass
++        return super().__sub__(other)
++
+     def __eq__(self, other):
+         return self.__class__ == other.__class__ and self.name == other.name
+ 

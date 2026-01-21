@@ -1,0 +1,78 @@
+diff --git a/django/forms/models.py b/django/forms/models.py
+index 5edbbd376f..4bc97214fb 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -48,8 +48,10 @@ def construct_instance(form, instance, fields=None, exclude=None):
+             continue
+         # Leave defaults for fields that aren't in POST data, except for
+         # checkbox inputs because they don't appear in POST data if not checked.
++        # Also allow fields explicitly marked as overriding defaults to be used from cleaned_data
+         if (f.has_default() and
+-                form[f.name].field.widget.value_omitted_from_data(form.data, form.files, form.add_prefix(f.name))):
++                form[f.name].field.widget.value_omitted_from_data(form.data, form.files, form.add_prefix(f.name)) and
++                f.name not in getattr(form, '_override_defaults', set())):
+             continue
+         # Defer saving file-type fields until after the other fields, so a
+         # callable upload_to can use the values from other fields.
+@@ -344,6 +346,23 @@ class BaseModelForm(BaseForm):
+                     exclude.append(f.name)
+         return exclude
+ 
++    def override_default_with_cleaned_data(self, field_name):
++        """
++        Mark a field to use the value from cleaned_data instead of the model's default value.
++        This is useful when you want to set a field's value in clean() and have it saved
++        even when the field wasn't included in the submitted form data.
++        
++        Example usage:
++            def clean(self):
++                cleaned_data = super().clean()
++                cleaned_data['some_field'] = 'some_value'
++                self.override_default_with_cleaned_data('some_field')
++                return cleaned_data
++        """
++        if not hasattr(self, '_override_defaults'):
++            self._override_defaults = set()
++        self._override_defaults.add(field_name)
++        
+     def clean(self):
+         self._validate_unique = True
+         return self.cleaned_data
+diff --git a/tests/model_forms/tests.py b/tests/model_forms/tests.py
+index 3893eb334c..e95c137c9a 100644
+--- a/tests/model_forms/tests.py
++++ b/tests/model_forms/tests.py
+@@ -2916,3 +2916,33 @@ class ModelToDictTests(TestCase):
+         # If data were a QuerySet, it would be reevaluated here and give "red"
+         # instead of the original value.
+         self.assertEqual(data, [blue])
++
++    def test_cleaned_data_overrides_default(self):
++        """
++        Test that values in cleaned_data can override a field's default value
++        even when the field is not in the submitted form data.
++        """
++        class PubForm(forms.ModelForm):
++            # Make the field not required so the form validates with empty data
++            mode = forms.CharField(max_length=255, required=False)
++            
++            class Meta:
++                model = PublicationDefaults
++                fields = ('mode',)
++                
++            def clean(self):
++                cleaned_data = super().clean()
++                # Set a value in cleaned_data that wasn't in the form submission
++                # Use 'de' which is a valid choice for the mode field
++                cleaned_data['mode'] = 'de'
++                # Mark this field to override the default value
++                self.override_default_with_cleaned_data('mode')
++                return cleaned_data
++                
++        # Empty form data, but we modify cleaned_data in the clean method
++        form = PubForm({})
++        self.assertEqual(form.errors, {})
++        instance = form.save(commit=False)
++        # The value from cleaned_data should be used, not the model's default
++        self.assertEqual(instance.mode, 'de')
++        self.assertNotEqual(instance.mode, instance._meta.get_field('mode').get_default())

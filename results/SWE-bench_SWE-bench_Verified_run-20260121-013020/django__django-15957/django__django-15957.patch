@@ -1,0 +1,101 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index b192df4fbf..ac0db96a92 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -132,6 +132,11 @@ class ForwardManyToOneDescriptor:
+         related_field = self.field.foreign_related_fields[0]
+         remote_field = self.field.remote_field
+ 
++        # Handle sliced querysets
++        from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
++        original_queryset = queryset
++        queryset, start, stop, step = handle_sliced_queryset(queryset)
++
+         # FIXME: This will need to be revisited when we introduce support for
+         # composite fields. In the meantime we take this practical approach to
+         # solve a regression on 1.6 when the reverse manager in hidden
+@@ -146,6 +151,10 @@ class ForwardManyToOneDescriptor:
+         else:
+             query = {"%s__in" % self.field.related_query_name(): instances}
+         queryset = queryset.filter(**query)
++        
++        # Reapply the slice if needed
++        if start is not None or stop is not None:
++            queryset = apply_slice_to_queryset(queryset, start, stop, step)
+ 
+         # Since we're going to assign directly in the cache,
+         # we must manage the reverse relation cache manually.
+@@ -403,8 +412,17 @@ class ReverseOneToOneDescriptor:
+         rel_obj_attr = self.related.field.get_local_related_value
+         instance_attr = self.related.field.get_foreign_related_value
+         instances_dict = {instance_attr(inst): inst for inst in instances}
++        
++        # Handle sliced querysets
++        from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
++        queryset, start, stop, step = handle_sliced_queryset(queryset)
++        
+         query = {"%s__in" % self.related.field.name: instances}
+         queryset = queryset.filter(**query)
++        
++        # Reapply the slice if needed
++        if start is not None or stop is not None:
++            queryset = apply_slice_to_queryset(queryset, start, stop, step)
+ 
+         # Since we're going to assign directly in the cache,
+         # we must manage the reverse relation cache manually.
+@@ -718,8 +736,17 @@ def create_reverse_many_to_one_manager(superclass, rel):
+             rel_obj_attr = self.field.get_local_related_value
+             instance_attr = self.field.get_foreign_related_value
+             instances_dict = {instance_attr(inst): inst for inst in instances}
++            
++            # Handle sliced querysets
++            from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
++            queryset, start, stop, step = handle_sliced_queryset(queryset)
++            
+             query = {"%s__in" % self.field.name: instances}
+             queryset = queryset.filter(**query)
++            
++            # Reapply the slice if needed
++            if start is not None or stop is not None:
++                queryset = apply_slice_to_queryset(queryset, start, stop, step)
+ 
+             # Since we just bypassed this class' get_queryset(), we must manage
+             # the reverse relation manually.
+@@ -1051,6 +1078,10 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+             queryset._add_hints(instance=instances[0])
+             queryset = queryset.using(queryset._db or self._db)
+ 
++            # Handle sliced querysets
++            from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
++            queryset, start, stop, step = handle_sliced_queryset(queryset)
++            
+             query = {"%s__in" % self.query_field_name: instances}
+             queryset = queryset._next_is_sticky().filter(**query)
+ 
+@@ -1073,6 +1104,10 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+                     for f in fk.local_related_fields
+                 }
+             )
++            
++            # Reapply the slice if needed - must be done after extra() to avoid TypeError
++            if start is not None or stop is not None:
++                queryset = apply_slice_to_queryset(queryset, start, stop, step)
+             return (
+                 queryset,
+                 lambda result: tuple(
+diff --git a/docs/ref/models/querysets.txt b/docs/ref/models/querysets.txt
+index 223bb452b0..a390b1e1e6 100644
+--- a/docs/ref/models/querysets.txt
++++ b/docs/ref/models/querysets.txt
+@@ -1270,6 +1270,11 @@ This can be used to change the default ordering of the queryset:
+     >>> Restaurant.objects.prefetch_related(
+     ...     Prefetch('pizzas__toppings', queryset=Toppings.objects.order_by('name')))
+ 
++You can also use a sliced queryset to limit the number of related objects:
++
++    >>> Restaurant.objects.prefetch_related(
++    ...     Prefetch('pizzas', queryset=Pizza.objects.all()[:5], to_attr='sample_pizzas'))
++
+ Or to call :meth:`~django.db.models.query.QuerySet.select_related()` when
+ applicable to reduce the number of queries even further:
+ 

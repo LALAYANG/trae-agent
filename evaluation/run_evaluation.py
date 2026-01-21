@@ -19,6 +19,38 @@ from tqdm import tqdm
 
 from .utils import BENCHMARK_CONFIG, docker_exec
 
+# Import SWE-bench specs to get instance-specific eval_commands
+try:
+    from swebench.harness.constants import MAP_REPO_VERSION_TO_SPECS
+except ImportError:
+    MAP_REPO_VERSION_TO_SPECS = None
+
+
+def get_instance_eval_commands(instance: dict[str, str]) -> list[str]:
+    """
+    Get instance-specific eval_commands from SWE-bench specs.
+
+    Args:
+        instance: Instance dictionary with 'repo' and 'version' fields.
+
+    Returns:
+        List of eval_commands for the instance, or empty list if not found.
+    """
+    if MAP_REPO_VERSION_TO_SPECS is None:
+        return []
+
+    repo = instance.get("repo", "")
+    version = instance.get("version", "")
+
+    if not repo or not version:
+        return []
+
+    try:
+        specs = MAP_REPO_VERSION_TO_SPECS.get(repo, {}).get(version, {})
+        return specs.get("eval_commands", [])
+    except (KeyError, TypeError):
+        return []
+
 
 class BenchmarkEvaluation:
     """
@@ -83,6 +115,11 @@ class BenchmarkEvaluation:
 
         self.trae_config_file_name = trae_config_file_name
         shutil.copyfile(self.trae_config_file_name, self.working_dir / "trae_config.yaml")
+
+        # Copy regression tests file if it exists
+        regression_tests_path = Path("regression_tests/tests.json")
+        if regression_tests_path.exists():
+            shutil.copyfile(regression_tests_path, self.working_dir / "regression_tests.json")
 
         self.results_dir = Path("results")
         self.task_id = f"{self.benchmark}_{self.dataset_name}_{self.run_id}".replace("/", "_")
@@ -241,7 +278,12 @@ class BenchmarkEvaluation:
             stream=True,
         )
 
-        for fname in ["trae-agent.tar", "uv.tar", "uv_shared.tar", "trae_config.yaml"]:
+        files_to_copy = ["trae-agent.tar", "uv.tar", "uv_shared.tar", "trae_config.yaml"]
+        # Add regression tests file if it exists
+        if (self.working_dir / "regression_tests.json").exists():
+            files_to_copy.append("regression_tests.json")
+
+        for fname in files_to_copy:
             tar_stream = io.BytesIO()
             with tarfile.open(fileobj=tar_stream, mode="w") as tar:
                 tar.add(self.working_dir / fname, arcname=fname)
@@ -288,9 +330,23 @@ class BenchmarkEvaluation:
         container_traj_path = f"/instance-data/{instance_id}.json"
 
         container = self.prepare_experiment_container(instance)
+
+        # Get instance-specific eval_commands from SWE-bench specs (e.g., Django locale settings)
+        # These are run once at the beginning before trae-cli starts
+        eval_commands = get_instance_eval_commands(instance)
+        eval_commands_str = " && ".join(eval_commands) + " && " if eval_commands else ""
+
+        # Activate conda testbed environment (same as SWE-bench eval.sh) so bash tool uses correct Python
+        # Run instance-specific eval_commands (e.g., export LANG=en_US.UTF-8 for Django) once at startup
+        # These environment variables are inherited by all child processes (bash_tool, regression tests)
+        # Use full path to trae-cli without activating its venv
         command = (
-            f"source trae-agent/.venv/bin/activate && "
-            f"trae-cli run --file {container_problem_statement_path} "
+            f"source /opt/miniconda3/bin/activate && "
+            f"conda activate testbed && "
+            f"{eval_commands_str}"
+            f"export SWE_INSTANCE_ID='{instance_id}' && "
+            f"export REGRESSION_TESTS_FILE='/trae-workspace/regression_tests.json' && "
+            f"trae-agent/.venv/bin/trae-cli run --file {container_problem_statement_path} "
             f'--working-dir="{working_dir}" '
             f"--config-file trae_config.yaml --must-patch "
             f"--patch-path {container_patch_file_path} --trajectory-file {container_traj_path}"

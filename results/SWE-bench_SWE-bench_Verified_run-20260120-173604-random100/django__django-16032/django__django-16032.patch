@@ -1,0 +1,57 @@
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+index 866e38df83..5b4134ec6e 100644
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -422,6 +422,12 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
+             self.rhs.clear_ordering(clear_default=True)
+             if not self.rhs.has_select_fields:
+                 self.rhs.clear_select_clause()
++                # When a subquery is used with __in, we need to clear all annotations
++                # that were added with alias() to avoid including them in the SELECT clause
++                self.rhs.annotations = {
++                    k: v for k, v in self.rhs.annotations.items()
++                    if k in self.rhs.annotation_select_mask
++                } if self.rhs.annotation_select_mask is not None else {}
+                 self.rhs.add_fields(["pk"])
+         return super().get_prep_lookup()
+ 
+diff --git a/tests/annotations/tests.py b/tests/annotations/tests.py
+index 8de2bf1998..c2515223e7 100644
+--- a/tests/annotations/tests.py
++++ b/tests/annotations/tests.py
+@@ -371,6 +371,35 @@ class NonAggregateAnnotationTestCase(TestCase):
+         )
+         other_agg = Author.objects.aggregate(age_sum=Sum("age"))
+         self.assertEqual(agg["otherage_sum"], other_agg["age_sum"])
++        
++    def test_annotation_and_alias_filter_in_subquery(self):
++        """
++        Test that __in doesn't clear selected fields on the RHS when QuerySet.alias() is used after annotate().
++        This tests the fix for a bug where the alias fields were included in the subquery SELECT clause,
++        causing an error because the subquery was returning multiple columns when only one was expected.
++        """
++        long_books_qs = (
++            Book.objects.filter(
++                pages__gt=400,
++            )
++            .annotate(book_annotate=Value(1))
++            .alias(book_alias=Value(1))
++        )
++        publisher_books_qs = (
++            Publisher.objects.filter(
++                book__in=long_books_qs
++            )
++            .values("name")
++        )
++        self.assertCountEqual(
++            publisher_books_qs,
++            [
++                {'name': 'Apress'},
++                {'name': 'Sams'},
++                {'name': 'Prentice Hall'},
++                {'name': 'Morgan Kaufmann'}
++            ]
++        )
+ 
+     @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_distinct_on_with_annotation(self):

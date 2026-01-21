@@ -1,0 +1,25 @@
+diff --git a/sphinx/util/rst.py b/sphinx/util/rst.py
+index 7a1538325..97aeb9766 100644
+--- a/sphinx/util/rst.py
++++ b/sphinx/util/rst.py
+@@ -85,12 +85,18 @@ def prepend_prolog(content: StringList, prolog: str) -> None:
+             else:
+                 break
+ 
++        # Skip the document title (heading) and its underline
++        # This ensures the prolog doesn't disrupt the document structure
++        # especially when the title contains a domain directive
++        if pos == 0 and len(content) >= 2 and content[1].strip() and all(c == content[1][0] for c in content[1].strip()):
++            pos = 2
++
+         if pos > 0:
+-            # insert a blank line after docinfo
++            # insert a blank line after docinfo or title
+             content.insert(pos, '', '<generated>', 0)
+             pos += 1
+ 
+-        # insert prolog (after docinfo if exists)
++        # insert prolog (after docinfo or title if exists)
+         for lineno, line in enumerate(prolog.splitlines()):
+             content.insert(pos + lineno, line, '<rst_prolog>', lineno)
+ 

@@ -1,0 +1,167 @@
+diff --git a/sympy/printing/conventions.py b/sympy/printing/conventions.py
+index c0ca33fec..052dd2753 100644
+--- a/sympy/printing/conventions.py
++++ b/sympy/printing/conventions.py
+@@ -11,7 +11,7 @@
+ _name_with_digits_p = re.compile(r'^([a-zA-Z]+)([0-9]+)$')
+ 
+ 
+-def split_super_sub(text):
++def split_super_sub(text, auto_subscript_digits=True):
+     """Split a symbol name into a name, superscripts and subscripts
+ 
+     The first part of the symbol name is considered to be its actual
+@@ -20,6 +20,15 @@ def split_super_sub(text):
+     by a "_" character.  The three return values are the actual name, a
+     list with superscripts and a list with subscripts.
+ 
++    Parameters
++    ==========
++
++    text : str
++        The symbol name to split.
++    auto_subscript_digits : bool, optional
++        If True (default), treat trailing digits as subscripts.
++        If False, the digits will remain part of the name.
++
+     Examples
+     ========
+ 
+@@ -28,6 +37,10 @@ def split_super_sub(text):
+     ('a', ['1'], ['x'])
+     >>> split_super_sub('var_sub1__sup_sub2')
+     ('var', ['sup'], ['sub1', 'sub2'])
++    >>> split_super_sub('x2', auto_subscript_digits=True)
++    ('x', [], ['2'])
++    >>> split_super_sub('x2', auto_subscript_digits=False)
++    ('x2', [], [])
+ 
+     """
+     if len(text) == 0:
+@@ -62,11 +75,12 @@ def split_super_sub(text):
+             raise RuntimeError("This should never happen.")
+ 
+     # make a little exception when a name ends with digits, i.e. treat them
+-    # as a subscript too.
+-    m = _name_with_digits_p.match(name)
+-    if m:
+-        name, sub = m.groups()
+-        subs.insert(0, sub)
++    # as a subscript too, but only if auto_subscript_digits is True
++    if auto_subscript_digits:
++        m = _name_with_digits_p.match(name)
++        if m:
++            name, sub = m.groups()
++            subs.insert(0, sub)
+ 
+     return name, supers, subs
+ 
+diff --git a/sympy/printing/mathml.py b/sympy/printing/mathml.py
+index 3f8b8d49e..5300048c2 100644
+--- a/sympy/printing/mathml.py
++++ b/sympy/printing/mathml.py
+@@ -31,6 +31,7 @@ class MathMLPrinterBase(Printer):
+         "mul_symbol": None,
+         "root_notation": True,
+         "symbol_names": {},
++        "auto_subscript_digits": True,
+     }
+ 
+     def __init__(self, settings=None):
+@@ -359,7 +360,7 @@ def translate(s):
+             else:
+                 return s
+ 
+-        name, supers, subs = split_super_sub(sym.name)
++        name, supers, subs = split_super_sub(sym.name, auto_subscript_digits=self._settings['auto_subscript_digits'])
+         name = translate(name)
+         supers = [translate(sup) for sup in supers]
+         subs = [translate(sub) for sub in subs]
+@@ -772,7 +773,7 @@ def translate(s):
+             else:
+                 return s
+ 
+-        name, supers, subs = split_super_sub(sym.name)
++        name, supers, subs = split_super_sub(sym.name, auto_subscript_digits=self._settings['auto_subscript_digits'])
+         name = translate(name)
+         supers = [translate(sup) for sup in supers]
+         subs = [translate(sub) for sub in subs]
+@@ -920,8 +921,31 @@ def _print_int(self, p):
+ 
+ 
+ def mathml(expr, printer='content', **settings):
+-    """Returns the MathML representation of expr. If printer is presentation then
+-     prints Presentation MathML else prints content MathML.
++    """Returns the MathML representation of expr.
++    
++    Parameters
++    ==========
++    
++    expr : Expr
++        The expression to be printed.
++    printer : str, optional
++        If 'presentation' then prints Presentation MathML else prints content MathML.
++    auto_subscript_digits : bool, optional
++        If True (default), symbols with names ending in digits (like x2) will be
++        printed as subscripts (x₂). If False, the symbol names will be printed as-is.
++    **settings : dict
++        Additional settings for the printer.
++    
++    Examples
++    ========
++    
++    >>> from sympy import symbols, mathml
++    >>> x, y = symbols('x y')
++    >>> x2 = symbols('x2')
++    >>> mathml(x2, printer='presentation')  # Prints x₂ by default
++    '<mi><msub><mi>x</mi><mi>2</mi></msub></mi>'
++    >>> mathml(x2, printer='presentation', auto_subscript_digits=False)  # Prints x2
++    '<mi>x2</mi>'
+     """
+     if printer == 'presentation':
+         return MathMLPresentationPrinter(settings).doprint(expr)
+@@ -931,8 +955,20 @@ def mathml(expr, printer='content', **settings):
+ 
+ def print_mathml(expr, printer='content', **settings):
+     """
+-    Prints a pretty representation of the MathML code for expr. If printer is
+-    presentation then prints Presentation MathML else prints content MathML.
++    Prints a pretty representation of the MathML code for expr.
++    
++    Parameters
++    ==========
++    
++    expr : Expr
++        The expression to be printed.
++    printer : str, optional
++        If 'presentation' then prints Presentation MathML else prints content MathML.
++    auto_subscript_digits : bool, optional
++        If True (default), symbols with names ending in digits (like x2) will be
++        printed as subscripts (x₂). If False, the symbol names will be printed as-is.
++    **settings : dict
++        Additional settings for the printer.
+ 
+     Examples
+     ========
+diff --git a/sympy/printing/tests/test_mathml.py b/sympy/printing/tests/test_mathml.py
+index 70c23a407..29dc05580 100644
+--- a/sympy/printing/tests/test_mathml.py
++++ b/sympy/printing/tests/test_mathml.py
+@@ -962,3 +962,17 @@ def test_print_random_symbol():
+     R = RandomSymbol(Symbol('R'))
+     assert mpp.doprint(R) == '<mi>R</mi>'
+     assert mp.doprint(R) == '<ci>R</ci>'
++
++
++def test_symbol_with_digits():
++    x2 = Symbol('x2')
++    expr = x2**3 + x2*Symbol('z')
++    
++    # Test default behavior (auto_subscript_digits=True)
++    result = mathml(expr, printer='presentation')
++    assert '<msub><mi>x</mi><mi>2</mi></msub>' in result
++    
++    # Test with auto_subscript_digits=False
++    result = mathml(expr, printer='presentation', auto_subscript_digits=False)
++    assert '<mi>x2</mi>' in result
++    assert '<msub><mi>x</mi><mi>2</mi></msub>' not in result

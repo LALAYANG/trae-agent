@@ -1,0 +1,220 @@
+diff --git a/lib/matplotlib/_mathtext.py b/lib/matplotlib/_mathtext.py
+index 09f5c61879..2db27125cd 100644
+--- a/lib/matplotlib/_mathtext.py
++++ b/lib/matplotlib/_mathtext.py
+@@ -27,6 +27,18 @@ from .font_manager import FontProperties, findfont, get_font
+ from .ft2font import FT2Image, KERNING_DEFAULT
+ 
+ 
++# This function will be overridden by the backend to get the antialiased setting
++# from the Text object if available
++def _get_antialiased():
++    """
++    Return the antialiased setting for mathtext rendering.
++    
++    This function can be overridden by backends to get the antialiased setting
++    from the Text object that is being rendered.
++    """
++    return mpl.rcParams['text.antialiased']
++
++
+ ParserElement.enablePackrat()
+ _log = logging.getLogger("matplotlib.mathtext")
+ 
+@@ -122,9 +134,12 @@ class Output:
+         shifted = ship(self.box, (-xmin, -ymin))
+ 
+         for ox, oy, info in shifted.glyphs:
++            # Get antialiased setting from the text object if available through the backend
++            # This is passed via the global _get_antialiased function
++            antialiased = _get_antialiased()
+             info.font.draw_glyph_to_bitmap(
+                 image, ox, oy - info.metrics.iceberg, info.glyph,
+-                antialiased=mpl.rcParams['text.antialiased'])
++                antialiased=antialiased)
+         for x1, y1, x2, y2 in shifted.rects:
+             height = max(int(y2 - y1) - 1, 0)
+             if height == 0:
+diff --git a/lib/matplotlib/backends/backend_agg.py b/lib/matplotlib/backends/backend_agg.py
+index 7d038a998f..8360e97b4d 100644
+--- a/lib/matplotlib/backends/backend_agg.py
++++ b/lib/matplotlib/backends/backend_agg.py
+@@ -186,27 +186,50 @@ class RendererAgg(RendererBase):
+ 
+                 raise OverflowError(msg) from None
+ 
+-    def draw_mathtext(self, gc, x, y, s, prop, angle):
++    def draw_mathtext(self, gc, x, y, s, prop, angle, mtext=None):
+         """Draw mathtext using :mod:`matplotlib.mathtext`."""
+-        ox, oy, width, height, descent, font_image = \
+-            self.mathtext_parser.parse(s, self.dpi, prop)
++        # Override the _get_antialiased function to use the text's antialiased setting
++        from matplotlib import _mathtext
++        
++        # Store the original function to restore it later
++        original_get_antialiased = _mathtext._get_antialiased
++        
++        # Define a new function that uses the text's antialiased setting
++        def get_antialiased_from_text():
++            antialiased = getattr(mtext, '_antialiased', None)
++            if antialiased is None:
++                antialiased = mpl.rcParams['text.antialiased']
++            return antialiased
++        
++        # Override the function
++        _mathtext._get_antialiased = get_antialiased_from_text
++        
++        try:
++            ox, oy, width, height, descent, font_image = \
++                self.mathtext_parser.parse(s, self.dpi, prop)
+ 
+-        xd = descent * sin(radians(angle))
+-        yd = descent * cos(radians(angle))
+-        x = round(x + ox + xd)
+-        y = round(y - oy + yd)
+-        self._renderer.draw_text_image(font_image, x, y + 1, angle, gc)
++            xd = descent * sin(radians(angle))
++            yd = descent * cos(radians(angle))
++            x = round(x + ox + xd)
++            y = round(y - oy + yd)
++            self._renderer.draw_text_image(font_image, x, y + 1, angle, gc)
++        finally:
++            # Restore the original function
++            _mathtext._get_antialiased = original_get_antialiased
+ 
+     def draw_text(self, gc, x, y, s, prop, angle, ismath=False, mtext=None):
+         # docstring inherited
+         if ismath:
+-            return self.draw_mathtext(gc, x, y, s, prop, angle)
++            return self.draw_mathtext(gc, x, y, s, prop, angle, mtext=mtext)
+         font = self._prepare_font(prop)
+         # We pass '0' for angle here, since it will be rotated (in raster
+         # space) in the following call to draw_text_image).
+         font.set_text(s, 0, flags=get_hinting_flag())
+-        font.draw_glyphs_to_bitmap(
+-            antialiased=mpl.rcParams['text.antialiased'])
++        # Get antialiased setting from the text object if available, otherwise use rcParams
++        antialiased = getattr(mtext, '_antialiased', None)
++        if antialiased is None:
++            antialiased = mpl.rcParams['text.antialiased']
++        font.draw_glyphs_to_bitmap(antialiased=antialiased)
+         d = font.get_descent() / 64.0
+         # The descent needs to be adjusted for the angle.
+         xo, yo = font.get_bitmap_offset()
+diff --git a/lib/matplotlib/backends/backend_cairo.py b/lib/matplotlib/backends/backend_cairo.py
+index 9ccadcdf1c..484e251141 100644
+--- a/lib/matplotlib/backends/backend_cairo.py
++++ b/lib/matplotlib/backends/backend_cairo.py
+@@ -193,7 +193,7 @@ class RendererCairo(RendererBase):
+         # Note: (x, y) are device/display coords, not user-coords, unlike other
+         # draw_* methods
+         if ismath:
+-            self._draw_mathtext(gc, x, y, s, prop, angle)
++            self._draw_mathtext(gc, x, y, s, prop, angle, mtext=mtext)
+ 
+         else:
+             ctx = gc.ctx
+@@ -204,8 +204,12 @@ class RendererCairo(RendererBase):
+             ctx.select_font_face(*_cairo_font_args_from_font_prop(prop))
+             ctx.set_font_size(self.points_to_pixels(prop.get_size_in_points()))
+             opts = cairo.FontOptions()
++            # Get antialiased setting from the text object if available, otherwise use rcParams
++            antialiased = getattr(mtext, '_antialiased', None)
++            if antialiased is None:
++                antialiased = mpl.rcParams["text.antialiased"]
+             opts.set_antialias(
+-                cairo.ANTIALIAS_DEFAULT if mpl.rcParams["text.antialiased"]
++                cairo.ANTIALIAS_DEFAULT if antialiased
+                 else cairo.ANTIALIAS_NONE)
+             ctx.set_font_options(opts)
+             if angle:
+@@ -213,7 +217,7 @@ class RendererCairo(RendererBase):
+             ctx.show_text(s)
+             ctx.restore()
+ 
+-    def _draw_mathtext(self, gc, x, y, s, prop, angle):
++    def _draw_mathtext(self, gc, x, y, s, prop, angle, mtext=None):
+         ctx = gc.ctx
+         width, height, descent, glyphs, rects = \
+             self._text2path.mathtext_parser.parse(s, self.dpi, prop)
+@@ -223,12 +227,23 @@ class RendererCairo(RendererBase):
+         if angle:
+             ctx.rotate(np.deg2rad(-angle))
+ 
++        # Get antialiased setting from the text object if available, otherwise use rcParams
++        antialiased = getattr(mtext, '_antialiased', None)
++        if antialiased is None:
++            antialiased = mpl.rcParams["text.antialiased"]
++            
++        opts = cairo.FontOptions()
++        opts.set_antialias(
++            cairo.ANTIALIAS_DEFAULT if antialiased
++            else cairo.ANTIALIAS_NONE)
++
+         for font, fontsize, idx, ox, oy in glyphs:
+             ctx.new_path()
+             ctx.move_to(ox, -oy)
+             ctx.select_font_face(
+                 *_cairo_font_args_from_font_prop(ttfFontProperty(font)))
+             ctx.set_font_size(self.points_to_pixels(fontsize))
++            ctx.set_font_options(opts)
+             ctx.show_text(chr(idx))
+ 
+         for ox, oy, w, h in rects:
+diff --git a/lib/matplotlib/text.py b/lib/matplotlib/text.py
+index 4591316cf9..fcadd29f7b 100644
+--- a/lib/matplotlib/text.py
++++ b/lib/matplotlib/text.py
+@@ -183,6 +183,7 @@ class Text(Artist):
+         self._transform_rotates_text = transform_rotates_text
+         self._bbox_patch = None  # a FancyBboxPatch instance
+         self._renderer = None
++        self._antialiased = None  # Use rcParams by default
+         if linespacing is None:
+             linespacing = 1.2  # Maybe use rcParam later.
+         self.set_linespacing(linespacing)
+@@ -308,6 +309,23 @@ class Text(Artist):
+     def get_rotation_mode(self):
+         """Return the text rotation mode."""
+         return self._rotation_mode
++        
++    def get_antialiased(self):
++        """Return whether antialiasing is used for drawing."""
++        return self._antialiased
++        
++    def set_antialiased(self, aa):
++        """
++        Set whether to use antialiased rendering.
++
++        Parameters
++        ----------
++        aa : bool or None
++            If None, use the default antialiasing setting from
++            :rc:`text.antialiased`.
++        """
++        self._antialiased = aa
++        self.stale = True
+ 
+     def update_from(self, other):
+         # docstring inherited
+@@ -322,6 +340,7 @@ class Text(Artist):
+         self._transform_rotates_text = other._transform_rotates_text
+         self._picker = other._picker
+         self._linespacing = other._linespacing
++        self._antialiased = other._antialiased
+         self.stale = True
+ 
+     def _get_layout(self, renderer):
+diff --git a/lib/matplotlib/text.pyi b/lib/matplotlib/text.pyi
+index bb2f529920..ea10bbf7a2 100644
+--- a/lib/matplotlib/text.pyi
++++ b/lib/matplotlib/text.pyi
+@@ -43,6 +43,8 @@ class Text(Artist):
+     def get_transform_rotates_text(self) -> bool: ...
+     def set_rotation_mode(self, m: None | Literal["default", "anchor"]) -> None: ...
+     def get_rotation_mode(self) -> None | Literal["default", "anchor"]: ...
++    def get_antialiased(self) -> bool | None: ...
++    def set_antialiased(self, aa: bool | None) -> None: ...
+     def set_bbox(self, rectprops: dict[str, Any]) -> None: ...
+     def get_bbox_patch(self) -> None | FancyBboxPatch: ...
+     def update_bbox_position_size(self, renderer: RendererBase) -> None: ...

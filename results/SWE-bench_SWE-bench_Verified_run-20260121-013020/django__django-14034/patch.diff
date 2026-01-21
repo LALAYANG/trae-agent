@@ -1,0 +1,51 @@
+diff --git a/django/forms/fields.py b/django/forms/fields.py
+index 65d6a9ec82..7025507a73 100644
+--- a/django/forms/fields.py
++++ b/django/forms/fields.py
+@@ -1025,8 +1025,13 @@ class MultiValueField(Field):
+             if not value or not [v for v in value if v not in self.empty_values]:
+                 if self.required:
+                     raise ValidationError(self.error_messages['required'], code='required')
+-                else:
+-                    return self.compress([])
++                # Check if any individual field is required when all values are empty
++                # but only if value is a non-empty list with empty values
++                elif not self.require_all_fields and isinstance(value, (list, tuple)) and value:
++                    for field in self.fields:
++                        if field.required:
++                            raise ValidationError(field.error_messages['required'], code='required')
++                return self.compress([])
+         else:
+             raise ValidationError(self.error_messages['invalid'], code='invalid')
+         for i, field in enumerate(self.fields):
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+index 0fe0749294..8a4d4850dc 100644
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -3101,6 +3101,26 @@ Good luck picking a username that doesn&#x27;t already exist.</p>
+             f.clean(['', '', '', 'Home'])
+         with self.assertRaisesMessage(ValidationError, "'Enter a valid country code.'"):
+             f.clean(['61', '287654321', '123', 'Home'])
++            
++        # Test for a MultiValueField with require_all_fields=False and a required subfield
++        class SubFieldRequiredField(MultiValueField):
++            def __init__(self, *args, **kwargs):
++                fields = (
++                    CharField(required=False),
++                    CharField(required=True),
++                )
++                super().__init__(fields, *args, **kwargs)
++                
++            def compress(self, data_list):
++                return data_list if data_list else []
++                
++        # When MultiValueField is not required but has a required subfield,
++        # validation should fail if the required subfield is empty
++        f = SubFieldRequiredField(required=False, require_all_fields=False)
++        with self.assertRaisesMessage(ValidationError, "'This field is required.'"):
++            f.clean(['', ''])
++        # Validation should pass if the required subfield has a value
++        self.assertEqual(['', 'value'], f.clean(['', 'value']))
+ 
+     def test_custom_empty_values(self):
+         """

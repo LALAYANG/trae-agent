@@ -1,0 +1,38 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 8ea6c05ef9..2a99582672 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -193,6 +193,7 @@ class ModelBase(type):
+ 
+         # Collect the parent links for multi-table inheritance.
+         parent_links = {}
++        # First pass: collect fields with parent_link=True
+         for base in reversed([new_class] + parents):
+             # Conceptually equivalent to `if base is Model`.
+             if not hasattr(base, '_meta'):
+@@ -200,11 +201,23 @@ class ModelBase(type):
+             # Skip concrete parent classes.
+             if base != new_class and not base._meta.abstract:
+                 continue
+-            # Locate OneToOneField instances.
++            # Locate OneToOneField instances with parent_link=True.
+             for field in base._meta.local_fields:
+-                if isinstance(field, OneToOneField):
++                if isinstance(field, OneToOneField) and field.remote_field.parent_link:
+                     related = resolve_relation(new_class, field.remote_field.model)
+                     parent_links[make_model_tuple(related)] = field
++                    
++        # Second pass: collect remaining OneToOneFields if no parent_link=True field exists for that relation
++        for base in reversed([new_class] + parents):
++            if not hasattr(base, '_meta'):
++                continue
++            if base != new_class and not base._meta.abstract:
++                continue
++            for field in base._meta.local_fields:
++                if isinstance(field, OneToOneField) and not field.remote_field.parent_link:
++                    related = resolve_relation(new_class, field.remote_field.model)
++                    if make_model_tuple(related) not in parent_links:
++                        parent_links[make_model_tuple(related)] = field
+ 
+         # Track fields inherited from base models.
+         inherited_attributes = set()

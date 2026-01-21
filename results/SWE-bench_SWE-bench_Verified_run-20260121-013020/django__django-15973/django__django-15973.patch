@@ -1,0 +1,156 @@
+diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py
+index 09785e8586..11f4a2ad35 100644
+--- a/django/db/backends/base/schema.py
++++ b/django/db/backends/base/schema.py
+@@ -450,14 +450,16 @@ class BaseDatabaseSchemaEditor:
+ 
+         # Make M2M tables
+         for field in model._meta.local_many_to_many:
+-            if field.remote_field.through._meta.auto_created:
++            # Check if through is a string or has _meta attribute
++            if hasattr(field.remote_field.through, '_meta') and field.remote_field.through._meta.auto_created:
+                 self.create_model(field.remote_field.through)
+ 
+     def delete_model(self, model):
+         """Delete a model from the database."""
+         # Handle auto-created intermediary models
+         for field in model._meta.local_many_to_many:
+-            if field.remote_field.through._meta.auto_created:
++            # Check if through is a string or has _meta attribute
++            if hasattr(field.remote_field.through, '_meta') and field.remote_field.through._meta.auto_created:
+                 self.delete_model(field.remote_field.through)
+ 
+         # Delete the table
+@@ -630,7 +632,7 @@ class BaseDatabaseSchemaEditor:
+         involve adding a table instead (for M2M fields).
+         """
+         # Special-case implicit M2M tables
+-        if field.many_to_many and field.remote_field.through._meta.auto_created:
++        if field.many_to_many and hasattr(field.remote_field.through, '_meta') and field.remote_field.through._meta.auto_created:
+             return self.create_model(field.remote_field.through)
+         # Get the column's definition
+         definition, params = self.column_sql(model, field, include_default=True)
+@@ -704,7 +706,7 @@ class BaseDatabaseSchemaEditor:
+         but for M2Ms may involve deleting a table.
+         """
+         # Special-case implicit M2M tables
+-        if field.many_to_many and field.remote_field.through._meta.auto_created:
++        if field.many_to_many and hasattr(field.remote_field.through, '_meta') and field.remote_field.through._meta.auto_created:
+             return self.delete_model(field.remote_field.through)
+         # It might not actually have a column behind it
+         if field.db_parameters(connection=self.connection)["type"] is None:
+@@ -759,8 +761,8 @@ class BaseDatabaseSchemaEditor:
+             and (
+                 old_field.remote_field.through
+                 and new_field.remote_field.through
+-                and old_field.remote_field.through._meta.auto_created
+-                and new_field.remote_field.through._meta.auto_created
++                and hasattr(old_field.remote_field.through, '_meta') and old_field.remote_field.through._meta.auto_created
++                and hasattr(new_field.remote_field.through, '_meta') and new_field.remote_field.through._meta.auto_created
+             )
+         ):
+             return self._alter_many_to_many(model, old_field, new_field, strict)
+@@ -770,8 +772,8 @@ class BaseDatabaseSchemaEditor:
+             and (
+                 old_field.remote_field.through
+                 and new_field.remote_field.through
+-                and not old_field.remote_field.through._meta.auto_created
+-                and not new_field.remote_field.through._meta.auto_created
++                and hasattr(old_field.remote_field.through, '_meta') and not old_field.remote_field.through._meta.auto_created
++                and hasattr(new_field.remote_field.through, '_meta') and not new_field.remote_field.through._meta.auto_created
+             )
+         ):
+             # Both sides have through models; this is a no-op.
+@@ -1248,8 +1250,9 @@ class BaseDatabaseSchemaEditor:
+         """Alter M2Ms to repoint their to= endpoints."""
+         # Rename the through table
+         if (
+-            old_field.remote_field.through._meta.db_table
+-            != new_field.remote_field.through._meta.db_table
++            hasattr(old_field.remote_field.through, '_meta') and 
++            hasattr(new_field.remote_field.through, '_meta') and
++            old_field.remote_field.through._meta.db_table != new_field.remote_field.through._meta.db_table
+         ):
+             self.alter_db_table(
+                 old_field.remote_field.through,
+@@ -1257,24 +1260,26 @@ class BaseDatabaseSchemaEditor:
+                 new_field.remote_field.through._meta.db_table,
+             )
+         # Repoint the FK to the other side
+-        self.alter_field(
+-            new_field.remote_field.through,
+-            # The field that points to the target model is needed, so we can
+-            # tell alter_field to change it - this is m2m_reverse_field_name()
+-            # (as opposed to m2m_field_name(), which points to our model).
+-            old_field.remote_field.through._meta.get_field(
+-                old_field.m2m_reverse_field_name()
+-            ),
+-            new_field.remote_field.through._meta.get_field(
+-                new_field.m2m_reverse_field_name()
+-            ),
+-        )
+-        self.alter_field(
+-            new_field.remote_field.through,
+-            # for self-referential models we need to alter field from the other end too
+-            old_field.remote_field.through._meta.get_field(old_field.m2m_field_name()),
+-            new_field.remote_field.through._meta.get_field(new_field.m2m_field_name()),
+-        )
++        if (hasattr(old_field.remote_field.through, '_meta') and 
++            hasattr(new_field.remote_field.through, '_meta')):
++            self.alter_field(
++                new_field.remote_field.through,
++                # The field that points to the target model is needed, so we can
++                # tell alter_field to change it - this is m2m_reverse_field_name()
++                # (as opposed to m2m_field_name(), which points to our model).
++                old_field.remote_field.through._meta.get_field(
++                    old_field.m2m_reverse_field_name()
++                ),
++                new_field.remote_field.through._meta.get_field(
++                    new_field.m2m_reverse_field_name()
++                ),
++            )
++            self.alter_field(
++                new_field.remote_field.through,
++                # for self-referential models we need to alter field from the other end too
++                old_field.remote_field.through._meta.get_field(old_field.m2m_field_name()),
++                new_field.remote_field.through._meta.get_field(new_field.m2m_field_name()),
++            )
+ 
+     def _create_index_name(self, table_name, column_names, suffix=""):
+         """
+diff --git a/django/db/migrations/executor.py b/django/db/migrations/executor.py
+index eb738cf457..8e571f47ba 100644
+--- a/django/db/migrations/executor.py
++++ b/django/db/migrations/executor.py
+@@ -381,7 +381,7 @@ class MigrationExecutor:
+                 field = model._meta.get_field(operation.name)
+ 
+                 # Handle implicit many-to-many tables created by AddField.
+-                if field.many_to_many:
++                if field.many_to_many and hasattr(field.remote_field.through, '_meta'):
+                     through_db_table = field.remote_field.through._meta.db_table
+                     if fold_identifier_case:
+                         through_db_table = through_db_table.casefold()
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index 75a3b8b030..ce3fc0a859 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -405,6 +405,7 @@ class RenameModel(ModelOperation):
+                 # Skip self-referential fields as these are renamed above.
+                 if (
+                     new_field.model == new_field.related_model
++                    or not hasattr(new_field.remote_field.through, '_meta') 
+                     or not new_field.remote_field.through._meta.auto_created
+                 ):
+                     continue
+@@ -509,7 +510,9 @@ class AlterModelTable(ModelOptionOperation):
+             for (old_field, new_field) in zip(
+                 old_model._meta.local_many_to_many, new_model._meta.local_many_to_many
+             ):
+-                if new_field.remote_field.through._meta.auto_created:
++                if (hasattr(new_field.remote_field.through, '_meta') and 
++                    hasattr(old_field.remote_field.through, '_meta') and
++                    new_field.remote_field.through._meta.auto_created):
+                     schema_editor.alter_db_table(
+                         new_field.remote_field.through,
+                         old_field.remote_field.through._meta.db_table,

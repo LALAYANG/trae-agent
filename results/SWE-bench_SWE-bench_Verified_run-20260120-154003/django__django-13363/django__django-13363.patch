@@ -1,0 +1,83 @@
+diff --git a/django/db/models/functions/datetime.py b/django/db/models/functions/datetime.py
+index b6594b043b..a0141154c4 100644
+--- a/django/db/models/functions/datetime.py
++++ b/django/db/models/functions/datetime.py
+@@ -292,7 +292,7 @@ class TruncDate(TruncBase):
+     def as_sql(self, compiler, connection):
+         # Cast to date rather than truncate to date.
+         lhs, lhs_params = compiler.compile(self.lhs)
+-        tzname = timezone.get_current_timezone_name() if settings.USE_TZ else None
++        tzname = self.get_tzname() if settings.USE_TZ else None
+         sql = connection.ops.datetime_cast_date_sql(lhs, tzname)
+         return sql, lhs_params
+ 
+@@ -305,7 +305,7 @@ class TruncTime(TruncBase):
+     def as_sql(self, compiler, connection):
+         # Cast to time rather than truncate to time.
+         lhs, lhs_params = compiler.compile(self.lhs)
+-        tzname = timezone.get_current_timezone_name() if settings.USE_TZ else None
++        tzname = self.get_tzname() if settings.USE_TZ else None
+         sql = connection.ops.datetime_cast_time_sql(lhs, tzname)
+         return sql, lhs_params
+ 
+diff --git a/tests/db_functions/datetime/test_extract_trunc.py b/tests/db_functions/datetime/test_extract_trunc.py
+index f8ebb81cb5..e640c2ee4d 100644
+--- a/tests/db_functions/datetime/test_extract_trunc.py
++++ b/tests/db_functions/datetime/test_extract_trunc.py
+@@ -1132,6 +1132,56 @@ class DateFunctionWithTimeZoneTests(DateFunctionTests):
+         self.assertEqual(model.start_datetime.year, 2016)
+         self.assertEqual(model.melb_year.year, 2016)
+         self.assertEqual(model.pacific_year.year, 2015)
++        
++    def test_trunc_date_with_timezone(self):
++        """
++        Test that TruncDate respects the tzinfo parameter.
++        """
++        # Create a datetime that will be a different date in different timezones
++        start_datetime = datetime(2016, 1, 1, 1, 30, 50, 321)  # 01:30 UTC
++        start_datetime = timezone.make_aware(start_datetime, is_dst=False)
++        self.create_model(start_datetime, start_datetime)
++        
++        # Australia/Melbourne is ahead of UTC, so 01:30 UTC is the same day in Melbourne
++        # US/Pacific is behind UTC, so 01:30 UTC is the previous day in Pacific
++        melb = pytz.timezone('Australia/Melbourne')
++        pacific = pytz.timezone('US/Pacific')
++        
++        model = DTModel.objects.annotate(
++            date_utc=TruncDate('start_datetime'),
++            date_melb=TruncDate('start_datetime', tzinfo=melb),
++            date_pacific=TruncDate('start_datetime', tzinfo=pacific),
++        ).order_by('start_datetime').get()
++        
++        # The dates should be different because of the timezone difference
++        self.assertEqual(model.date_utc, start_datetime.date())  # Jan 1
++        self.assertEqual(model.date_melb, start_datetime.astimezone(melb).date())  # Jan 1
++        self.assertEqual(model.date_pacific, start_datetime.astimezone(pacific).date())  # Dec 31
++        self.assertNotEqual(model.date_utc, model.date_pacific)
++        
++    def test_trunc_time_with_timezone(self):
++        """
++        Test that TruncTime respects the tzinfo parameter.
++        """
++        start_datetime = datetime(2016, 1, 1, 1, 30, 50, 321)
++        start_datetime = timezone.make_aware(start_datetime, is_dst=False)
++        self.create_model(start_datetime, start_datetime)
++        
++        melb = pytz.timezone('Australia/Melbourne')
++        pacific = pytz.timezone('US/Pacific')
++        
++        model = DTModel.objects.annotate(
++            time_utc=TruncTime('start_datetime'),
++            time_melb=TruncTime('start_datetime', tzinfo=melb),
++            time_pacific=TruncTime('start_datetime', tzinfo=pacific),
++        ).order_by('start_datetime').get()
++        
++        # The times should be different because of the timezone difference
++        self.assertEqual(model.time_utc, start_datetime.time())  # 01:30:50.321
++        self.assertEqual(model.time_melb, start_datetime.astimezone(melb).time())
++        self.assertEqual(model.time_pacific, start_datetime.astimezone(pacific).time())
++        self.assertNotEqual(model.time_utc, model.time_melb)
++        self.assertNotEqual(model.time_utc, model.time_pacific)
+ 
+     def test_trunc_ambiguous_and_invalid_times(self):
+         sao = pytz.timezone('America/Sao_Paulo')

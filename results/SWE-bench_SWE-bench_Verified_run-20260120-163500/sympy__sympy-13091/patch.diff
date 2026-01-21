@@ -1,0 +1,70 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index db4e97184..147735385 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -313,6 +313,9 @@ def __eq__(self, other):
+             try:
+                 other = _sympify(other)
+             except SympifyError:
++                # Return NotImplemented for custom classes, but False for built-in types
++                if hasattr(other, '__class__') and not isinstance(other, (bool, int, float, complex, str, list, tuple, dict, set, frozenset)):
++                    return NotImplemented
+                 return False    # sympy != other
+ 
+             if type(self) != type(other):
+@@ -329,7 +332,10 @@ def __ne__(self, other):
+ 
+            but faster
+         """
+-        return not self.__eq__(other)
++        eq = self.__eq__(other)
++        if eq is NotImplemented:
++            return NotImplemented
++        return not eq
+ 
+     def dummy_eq(self, other, symbol=None):
+         """
+diff --git a/sympy/core/expr.py b/sympy/core/expr.py
+index 34e0ecb78..a8680db6f 100644
+--- a/sympy/core/expr.py
++++ b/sympy/core/expr.py
+@@ -248,6 +248,9 @@ def __ge__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
++            # Return NotImplemented for custom classes, but raise TypeError for built-in types
++            if hasattr(other, '__class__') and not isinstance(other, (bool, int, float, complex, str, list, tuple, dict, set, frozenset)):
++                return NotImplemented
+             raise TypeError("Invalid comparison %s >= %s" % (self, other))
+         for me in (self, other):
+             if (me.is_complex and me.is_real is False) or \
+@@ -270,6 +273,9 @@ def __le__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
++            # Return NotImplemented for custom classes, but raise TypeError for built-in types
++            if hasattr(other, '__class__') and not isinstance(other, (bool, int, float, complex, str, list, tuple, dict, set, frozenset)):
++                return NotImplemented
+             raise TypeError("Invalid comparison %s <= %s" % (self, other))
+         for me in (self, other):
+             if (me.is_complex and me.is_real is False) or \
+@@ -292,6 +298,9 @@ def __gt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
++            # Return NotImplemented for custom classes, but raise TypeError for built-in types
++            if hasattr(other, '__class__') and not isinstance(other, (bool, int, float, complex, str, list, tuple, dict, set, frozenset)):
++                return NotImplemented
+             raise TypeError("Invalid comparison %s > %s" % (self, other))
+         for me in (self, other):
+             if (me.is_complex and me.is_real is False) or \
+@@ -314,6 +323,9 @@ def __lt__(self, other):
+         try:
+             other = _sympify(other)
+         except SympifyError:
++            # Return NotImplemented for custom classes, but raise TypeError for built-in types
++            if hasattr(other, '__class__') and not isinstance(other, (bool, int, float, complex, str, list, tuple, dict, set, frozenset)):
++                return NotImplemented
+             raise TypeError("Invalid comparison %s < %s" % (self, other))
+         for me in (self, other):
+             if (me.is_complex and me.is_real is False) or \

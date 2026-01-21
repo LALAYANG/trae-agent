@@ -1,0 +1,68 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index c120f5d32d..fad0a09776 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -527,6 +527,16 @@ class AlterTogetherOptionOperation(ModelOptionOperation):
+     @property
+     def migration_name_fragment(self):
+         return 'alter_%s_%s' % (self.name_lower, self.option_name)
++    
++    def reduce(self, operation, app_label):
++        if (isinstance(operation, self.__class__) and 
++                self.name_lower == operation.name_lower and 
++                not self.option_value):
++            # If this operation sets constraints to an empty set and the next operation
++            # is of the same type for the same model, we can optimize away this operation
++            # and just use the next one
++            return [operation]
++        return super().reduce(operation, app_label)
+ 
+ 
+ class AlterUniqueTogether(AlterTogetherOptionOperation):
+diff --git a/tests/migrations/test_optimizer.py b/tests/migrations/test_optimizer.py
+index 0caaf66f9e..67808e0bb2 100644
+--- a/tests/migrations/test_optimizer.py
++++ b/tests/migrations/test_optimizer.py
+@@ -205,12 +205,42 @@ class OptimizerTests(SimpleTestCase):
+             migrations.AlterUniqueTogether("Foo", [["a", "b"]]),
+             migrations.AlterUniqueTogether("Foo", [["a", "c"]]),
+         )
++        
++    def test_alter_empty_alter_unique_model(self):
++        """
++        Tests that AlterUniqueTogether with an empty set followed by
++        AlterUniqueTogether with constraints is optimized to the second operation.
++        """
++        self.assertOptimizesTo(
++            [
++                migrations.AlterUniqueTogether("Foo", set()),
++                migrations.AlterUniqueTogether("Foo", {("col",)}),
++            ],
++            [
++                migrations.AlterUniqueTogether("Foo", {("col",)}),
++            ],
++        )
+ 
+     def test_alter_alter_index_model(self):
+         self._test_alter_alter_model(
+             migrations.AlterIndexTogether("Foo", [["a", "b"]]),
+             migrations.AlterIndexTogether("Foo", [["a", "c"]]),
+         )
++        
++    def test_alter_empty_alter_index_model(self):
++        """
++        Tests that AlterIndexTogether with an empty set followed by
++        AlterIndexTogether with constraints is optimized to the second operation.
++        """
++        self.assertOptimizesTo(
++            [
++                migrations.AlterIndexTogether("Foo", set()),
++                migrations.AlterIndexTogether("Foo", {("col",)}),
++            ],
++            [
++                migrations.AlterIndexTogether("Foo", {("col",)}),
++            ],
++        )
+ 
+     def test_alter_alter_owrt_model(self):
+         self._test_alter_alter_model(

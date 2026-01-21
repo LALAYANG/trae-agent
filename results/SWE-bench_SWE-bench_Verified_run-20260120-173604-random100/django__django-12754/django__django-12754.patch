@@ -1,0 +1,287 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 30616c0172..b071c74c2d 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -165,12 +165,8 @@ class MigrationAutodetector:
+ 
+         # Generate non-rename model operations
+         self.generate_deleted_models()
+-        self.generate_created_models()
+         self.generate_deleted_proxies()
+-        self.generate_created_proxies()
+-        self.generate_altered_options()
+-        self.generate_altered_managers()
+-
++        
+         # Create the altered indexes and store them in self.altered_indexes.
+         # This avoids the same computation in generate_removed_indexes()
+         # and generate_added_indexes().
+@@ -181,7 +177,17 @@ class MigrationAutodetector:
+         self.generate_removed_indexes()
+         # Generate field operations
+         self.generate_renamed_fields()
++        
++        # First, generate operations to remove fields
++        # This is important when moving fields from parent to child models
++        # to avoid field clash errors
+         self.generate_removed_fields()
++        
++        # Then generate model creation operations after fields have been removed
++        self.generate_created_models()
++        self.generate_created_proxies()
++        self.generate_altered_options()
++        self.generate_altered_managers()
+         self.generate_added_fields()
+         self.generate_altered_fields()
+         self.generate_altered_unique_together()
+@@ -369,7 +375,70 @@ class MigrationAutodetector:
+         # Optimize migrations
+         for app_label, migrations in self.migrations.items():
+             for migration in migrations:
++                # Reorder operations to ensure RemoveField comes before CreateModel when needed
++                migration.operations = self._reorder_operations_for_field_moves(migration.operations)
++                # Then optimize
+                 migration.operations = MigrationOptimizer().optimize(migration.operations, app_label)
++    
++    def _reorder_operations_for_field_moves(self, operations):
++        """
++        Reorder operations to ensure RemoveField comes before CreateModel when
++        a field is moved from a parent model to a child model to avoid field clashes.
++        """
++        from django.db.migrations.operations.fields import RemoveField
++        from django.db.migrations.operations.models import CreateModel
++        
++        # First, identify all RemoveField operations and the fields they remove
++        remove_field_ops = {}
++        for i, op in enumerate(operations):
++            if isinstance(op, RemoveField):
++                key = (op.model_name_lower, op.name_lower)
++                remove_field_ops[key] = i
++        
++        # Then, identify all CreateModel operations that might clash with removed fields
++        create_model_ops = []
++        for i, op in enumerate(operations):
++            if isinstance(op, CreateModel):
++                # Check if this model inherits from another model
++                for base in op.bases:
++                    if isinstance(base, str) and "." in base:
++                        base_app_label, base_name = base.split(".", 1)
++                        # Check if any fields in this model might clash with removed fields
++                        for field_name, field in op.fields:
++                            key = (base_name.lower(), field_name.lower())
++                            if key in remove_field_ops:
++                                # This field is being moved from parent to child
++                                create_model_ops.append((i, remove_field_ops[key]))
++        
++        # If we found any potential clashes, reorder the operations
++        if create_model_ops:
++            # Sort by the index of CreateModel operations to maintain relative order
++            create_model_ops.sort()
++            
++            # Create a new list of operations with the correct order
++            new_operations = list(operations)
++            
++            # Process each CreateModel operation that needs to be moved
++            offset = 0
++            for create_idx, remove_idx in create_model_ops:
++                # Skip if the RemoveField already comes before CreateModel
++                if remove_idx < create_idx:
++                    continue
++                
++                # Adjust indices based on previous moves
++                create_idx += offset
++                remove_idx += offset
++                
++                # Move the RemoveField operation before the CreateModel operation
++                remove_op = new_operations.pop(remove_idx)
++                new_operations.insert(create_idx, remove_op)
++                
++                # Update the offset for subsequent operations
++                offset -= 1
++            
++            return new_operations
++        
++        return operations
+ 
+     def check_dependency(self, operation, dependency):
+         """
+@@ -398,6 +467,21 @@ class MigrationAutodetector:
+             )
+         # Removed field
+         elif dependency[2] is not None and dependency[3] is False:
++            # Special case: CreateModel should depend on RemoveField if they share the same field name
++            # This handles the case of moving a field from a parent model to a child model
++            if isinstance(operation, operations.CreateModel):
++                # If this is a CreateModel operation for a model that might inherit from the model
++                # in the dependency, check if any of its fields would clash with the removed field
++                if any(dependency[2] == x for x, y in operation.fields):
++                    # Get the bases of the model being created
++                    for base in operation.bases:
++                        if isinstance(base, str) and "." in base:
++                            base_app_label, base_name = base.split(".", 1)
++                            # If this model inherits from the model in the dependency
++                            if base_app_label == dependency[0] and base_name.lower() == dependency[1].lower():
++                                return True
++            
++            # Regular case - RemoveField depends on the field being removed
+             return (
+                 isinstance(operation, operations.RemoveField) and
+                 operation.model_name_lower == dependency[1].lower() and
+@@ -563,6 +647,17 @@ class MigrationAutodetector:
+                 if isinstance(base, str) and "." in base:
+                     base_app_label, base_name = base.split(".", 1)
+                     dependencies.append((base_app_label, base_name, None, True))
++                    
++                    # Add dependencies on removed fields from the parent model
++                    # to ensure proper ordering when moving fields from parent to child
++                    parent_model_state = self.from_state.models.get((base_app_label, base_name))
++                    if parent_model_state:
++                        for field_name, field in model_state.fields.items():
++                            if field_name in parent_model_state.fields:
++                                # This field exists in both the child and parent model
++                                # Depend on the removal of the field from the parent
++                                dependencies.append((base_app_label, base_name, field_name, False))
++                    
+             # Depend on the other end of the primary key if it's a relation
+             if primary_key_rel:
+                 dependencies.append((
+diff --git a/django/db/migrations/migration.py b/django/db/migrations/migration.py
+index fe5e228c6c..3ec7bbbe2d 100644
+--- a/django/db/migrations/migration.py
++++ b/django/db/migrations/migration.py
+@@ -96,7 +96,11 @@ class Migration:
+         Return the resulting project state for efficient reuse by following
+         Migrations.
+         """
+-        for operation in self.operations:
++        # Reorder operations if needed to avoid field clashes when moving fields
++        # from parent models to child models
++        operations = self._reorder_operations_for_field_moves(self.operations)
++        
++        for operation in operations:
+             # If this operation cannot be represented as SQL, place a comment
+             # there instead
+             if collect_sql:
+@@ -123,6 +127,66 @@ class Migration:
+                 # Normal behaviour
+                 operation.database_forwards(self.app_label, schema_editor, old_state, project_state)
+         return project_state
++    
++    def _reorder_operations_for_field_moves(self, operations):
++        """
++        Reorder operations to ensure RemoveField comes before CreateModel when
++        a field is moved from a parent model to a child model to avoid field clashes.
++        """
++        from django.db.migrations.operations.fields import RemoveField
++        from django.db.migrations.operations.models import CreateModel
++        
++        # First, identify all RemoveField operations and the fields they remove
++        remove_field_ops = {}
++        for i, op in enumerate(operations):
++            if isinstance(op, RemoveField):
++                key = (op.model_name_lower, op.name_lower)
++                remove_field_ops[key] = i
++        
++        # Then, identify all CreateModel operations that might clash with removed fields
++        create_model_ops = []
++        for i, op in enumerate(operations):
++            if isinstance(op, CreateModel):
++                # Check if this model inherits from another model
++                for base in op.bases:
++                    if isinstance(base, str) and "." in base:
++                        base_app_label, base_name = base.split(".", 1)
++                        # Check if any fields in this model might clash with removed fields
++                        for field_name, field in op.fields:
++                            key = (base_name.lower(), field_name.lower())
++                            if key in remove_field_ops:
++                                # This field is being moved from parent to child
++                                create_model_ops.append((i, remove_field_ops[key]))
++        
++        # If we found any potential clashes, reorder the operations
++        if create_model_ops:
++            # Sort by the index of CreateModel operations to maintain relative order
++            create_model_ops.sort()
++            
++            # Create a new list of operations with the correct order
++            new_operations = list(operations)
++            
++            # Process each CreateModel operation that needs to be moved
++            offset = 0
++            for create_idx, remove_idx in create_model_ops:
++                # Skip if the RemoveField already comes before CreateModel
++                if remove_idx < create_idx:
++                    continue
++                
++                # Adjust indices based on previous moves
++                create_idx += offset
++                remove_idx += offset
++                
++                # Move the RemoveField operation before the CreateModel operation
++                remove_op = new_operations.pop(remove_idx)
++                new_operations.insert(create_idx, remove_op)
++                
++                # Update the offset for subsequent operations
++                offset -= 1
++            
++            return new_operations
++        
++        return operations
+ 
+     def unapply(self, project_state, schema_editor, collect_sql=False):
+         """
+diff --git a/tests/migrations/test_autodetector.py b/tests/migrations/test_autodetector.py
+index daff57fc2c..4ac21a0c36 100644
+--- a/tests/migrations/test_autodetector.py
++++ b/tests/migrations/test_autodetector.py
+@@ -2454,3 +2454,51 @@ class AutodetectorTests(TestCase):
+         self.assertNumberMigrations(changes, 'app', 1)
+         self.assertOperationTypes(changes, 'app', 0, ['DeleteModel'])
+         self.assertOperationAttributes(changes, 'app', 0, 0, name='Dog')
++        
++    def test_field_move_to_subclass(self):
++        """
++        Tests that when a field is moved from a parent model to a child model,
++        the operations are ordered correctly - RemoveField should come before CreateModel.
++        """
++        # Parent model with a field
++        Readable = ModelState('app', 'Readable', [
++            ('id', models.AutoField(primary_key=True)),
++            ('title', models.CharField(max_length=200)),
++        ])
++        
++        # Updated parent model without the field
++        ReadableWithoutField = ModelState('app', 'Readable', [
++            ('id', models.AutoField(primary_key=True)),
++        ])
++        
++        # Child model with the field
++        Book = ModelState('app', 'Book', [
++            ('title', models.CharField(max_length=200)),
++        ], bases=('app.Readable',))
++        
++        # Get the changes
++        changes = self.get_changes([Readable], [ReadableWithoutField, Book])
++        
++        # There should be at least one migration
++        self.assertNumberMigrations(changes, 'app', 1)
++        
++        # Check operation types
++        operations = changes['app'][0].operations
++        
++        # Find the RemoveField and CreateModel operations
++        remove_field_idx = None
++        create_model_idx = None
++        
++        for i, operation in enumerate(operations):
++            if operation.__class__.__name__ == 'RemoveField' and operation.name == 'title':
++                remove_field_idx = i
++            if operation.__class__.__name__ == 'CreateModel' and operation.name == 'Book':
++                create_model_idx = i
++        
++        # Both operations should exist
++        self.assertIsNotNone(remove_field_idx, "RemoveField operation not found")
++        self.assertIsNotNone(create_model_idx, "CreateModel operation not found")
++        
++        # RemoveField should come before CreateModel to avoid field clash
++        self.assertLess(remove_field_idx, create_model_idx,
++                        "RemoveField operation should come before CreateModel operation")

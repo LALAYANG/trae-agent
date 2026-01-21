@@ -1,0 +1,149 @@
+diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py
+index 95302a05ca..ed7a9cf381 100644
+--- a/sympy/matrices/expressions/blockmatrix.py
++++ b/sympy/matrices/expressions/blockmatrix.py
+@@ -148,11 +148,57 @@ def blocks(self):
+ 
+     @property
+     def rowblocksizes(self):
+-        return [self.blocks[i, 0].rows for i in range(self.blockshape[0])]
++        result = []
++        for i in range(self.blockshape[0]):
++            block = self.blocks[i, 0]
++            # Handle the case where block is a Zero from sympy.core.numbers
++            if hasattr(block, 'rows'):
++                result.append(block.rows)
++            elif block == 0:  # This is a Zero instance
++                # Find the number of rows from other blocks in the same row
++                for j in range(1, self.blockshape[1]):
++                    other_block = self.blocks[i, j]
++                    if hasattr(other_block, 'rows'):
++                        result.append(other_block.rows)
++                        break
++                else:
++                    # If all blocks in this row are Zero, use the corresponding
++                    # block from the first multiplication
++                    if hasattr(self, '_prev_rowblocksizes') and i < len(self._prev_rowblocksizes):
++                        result.append(self._prev_rowblocksizes[i])
++                    else:
++                        # Default to 0 if we can't determine the size
++                        result.append(0)
++            else:
++                result.append(0)  # Default fallback
++        return result
+ 
+     @property
+     def colblocksizes(self):
+-        return [self.blocks[0, i].cols for i in range(self.blockshape[1])]
++        result = []
++        for i in range(self.blockshape[1]):
++            block = self.blocks[0, i]
++            # Handle the case where block is a Zero from sympy.core.numbers
++            if hasattr(block, 'cols'):
++                result.append(block.cols)
++            elif block == 0:  # This is a Zero instance
++                # Find the number of columns from other blocks in the same column
++                for j in range(1, self.blockshape[0]):
++                    other_block = self.blocks[j, i]
++                    if hasattr(other_block, 'cols'):
++                        result.append(other_block.cols)
++                        break
++                else:
++                    # If all blocks in this column are Zero, use the corresponding
++                    # block from the first multiplication
++                    if hasattr(self, '_prev_colblocksizes') and i < len(self._prev_colblocksizes):
++                        result.append(self._prev_colblocksizes[i])
++                    else:
++                        # Default to 0 if we can't determine the size
++                        result.append(0)
++            else:
++                result.append(0)  # Default fallback
++        return result
+ 
+     def structurally_equal(self, other):
+         return (isinstance(other, BlockMatrix)
+@@ -164,7 +210,83 @@ def structurally_equal(self, other):
+     def _blockmul(self, other):
+         if (isinstance(other, BlockMatrix) and
+                 self.colblocksizes == other.rowblocksizes):
+-            return BlockMatrix(self.blocks*other.blocks)
++            # Instead of creating a BlockMatrix directly from the product,
++            # we'll create it manually by ensuring each block is a proper matrix expression
++            
++            from sympy.matrices.immutable import ImmutableDenseMatrix
++            from sympy.matrices.expressions.matexpr import ZeroMatrix
++            
++            # Calculate dimensions
++            rows = self.blockshape[0]
++            cols = other.blockshape[1]
++            
++            # Create a new matrix of blocks
++            new_blocks = []
++            for i in range(rows):
++                row_blocks = []
++                for j in range(cols):
++                    # Calculate the (i,j) block of the result
++                    block_sum = None
++                    for k in range(self.blockshape[1]):
++                        # Get the blocks to multiply
++                        left_block = self.blocks[i, k]
++                        right_block = other.blocks[k, j]
++                        
++                        # Handle special cases where blocks might be Zero objects
++                        if left_block == 0 or right_block == 0:
++                            # Determine the dimensions of the result
++                            if hasattr(left_block, 'rows'):
++                                rows_dim = left_block.rows
++                            else:
++                                # Try to infer from other blocks in the same row
++                                for k2 in range(self.blockshape[1]):
++                                    if hasattr(self.blocks[i, k2], 'rows'):
++                                        rows_dim = self.blocks[i, k2].rows
++                                        break
++                                else:
++                                    # Default
++                                    rows_dim = 0
++                                    
++                            if hasattr(right_block, 'cols'):
++                                cols_dim = right_block.cols
++                            else:
++                                # Try to infer from other blocks in the same column
++                                for i2 in range(other.blockshape[0]):
++                                    if hasattr(other.blocks[i2, j], 'cols'):
++                                        cols_dim = other.blocks[i2, j].cols
++                                        break
++                                else:
++                                    # Default
++                                    cols_dim = 0
++                            
++                            # Create a proper ZeroMatrix
++                            product = ZeroMatrix(rows_dim, cols_dim)
++                        else:
++                            # Regular multiplication
++                            product = left_block * right_block
++                        
++                        # Add to the sum
++                        if block_sum is None:
++                            block_sum = product
++                        else:
++                            block_sum = block_sum + product
++                    
++                    # If the sum is None (shouldn't happen), use a zero
++                    if block_sum is None:
++                        # Try to determine dimensions from context
++                        if i < len(self.rowblocksizes) and j < len(other.colblocksizes):
++                            rows_dim = self.rowblocksizes[i]
++                            cols_dim = other.colblocksizes[j]
++                            block_sum = ZeroMatrix(rows_dim, cols_dim)
++                        else:
++                            # Default
++                            block_sum = 0
++                    
++                    row_blocks.append(block_sum)
++                new_blocks.append(row_blocks)
++            
++            # Create the BlockMatrix from the new blocks
++            return BlockMatrix(new_blocks)
+ 
+         return self * other
+ 

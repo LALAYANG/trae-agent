@@ -1,0 +1,30 @@
+diff --git a/django/db/models/fields/related.py b/django/db/models/fields/related.py
+index c2aea9c730..336e88bc76 100644
+--- a/django/db/models/fields/related.py
++++ b/django/db/models/fields/related.py
+@@ -54,7 +54,10 @@ def resolve_relation(scope_model, relation):
+     # Look for an "app.Model" relation
+     if isinstance(relation, str):
+         if "." not in relation:
++            # Use the scope_model's app_label directly
+             relation = "%s.%s" % (scope_model._meta.app_label, relation)
++        # Note: We don't normalize the app_label case here because make_model_tuple
++        # will handle that when the relation string is processed
+ 
+     return relation
+ 
+diff --git a/django/db/models/utils.py b/django/db/models/utils.py
+index 989667dc8c..dd2b3244d6 100644
+--- a/django/db/models/utils.py
++++ b/django/db/models/utils.py
+@@ -9,7 +9,9 @@ def make_model_tuple(model):
+             model_tuple = model
+         elif isinstance(model, str):
+             app_label, model_name = model.split(".")
+-            model_tuple = app_label, model_name.lower()
++            # When app_label is provided as a string, normalize it to lowercase
++            # to avoid issues with mixed-case app names
++            model_tuple = app_label.lower(), model_name.lower()
+         else:
+             model_tuple = model._meta.app_label, model._meta.model_name
+         assert len(model_tuple) == 2

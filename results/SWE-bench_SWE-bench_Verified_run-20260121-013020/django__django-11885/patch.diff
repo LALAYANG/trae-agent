@@ -1,0 +1,74 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index ae82d26340..e42baf254a 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -70,6 +70,9 @@ class Collector:
+         # fast_deletes is a list of queryset-likes that can be deleted without
+         # fetching the objects into memory.
+         self.fast_deletes = []
++        # Combined fast deletes for the same table - {table_name: [(queryset, field_name, values), ...]}
++        # This allows combining multiple DELETE FROM table WHERE field IN (...) into a single query
++        self.combined_fast_deletes = {}
+ 
+         # Tracks deletion-order dependency for databases without transactions
+         # or ability to defer constraint checks. Only concrete model classes
+@@ -225,6 +228,16 @@ class Collector:
+                 for batch in batches:
+                     sub_objs = self.related_objects(related, batch)
+                     if self.can_fast_delete(sub_objs, from_field=field):
++                        # Store information for potential combining of fast delete queries
++                        db_table = sub_objs.model._meta.db_table
++                        field_name = related.field.name
++                        pk_list = [obj.pk for obj in batch]
++                        
++                        if db_table in self.combined_fast_deletes:
++                            self.combined_fast_deletes[db_table].append((sub_objs, field_name, pk_list))
++                        else:
++                            self.combined_fast_deletes[db_table] = [(sub_objs, field_name, pk_list)]
++                        
+                         self.fast_deletes.append(sub_objs)
+                     else:
+                         related_model = related.related_model
+@@ -309,8 +322,41 @@ class Collector:
+                         sender=model, instance=obj, using=self.using
+                     )
+ 
+-            # fast deletes
++            # Process combined fast deletes
++            processed_tables = set()
++            
++            # First handle tables with multiple delete conditions that can be combined
++            for db_table, delete_info in self.combined_fast_deletes.items():
++                if len(delete_info) > 1:
++                    # We have multiple delete conditions for the same table - combine them
++                    processed_tables.add(db_table)
++                    
++                    # Get the model and create a new queryset
++                    model = delete_info[0][0].model
++                    combined_qs = model._base_manager.using(self.using)
++                    
++                    # Build OR conditions for all field/value pairs
++                    from django.db.models import Q
++                    q_objects = Q()
++                    
++                    for qs, field_name, pk_list in delete_info:
++                        q_objects |= Q(**{f"{field_name}__in": pk_list})
++                    
++                    # Apply the combined filter and delete
++                    combined_qs = combined_qs.filter(q_objects)
++                    count = combined_qs._raw_delete(using=self.using)
++                    deleted_counter[model._meta.label] += count
++                    
++                    # Remove these querysets from fast_deletes since we've handled them
++                    querysets_to_remove = {qs for qs, _, _ in delete_info}
++                    self.fast_deletes = [qs for qs in self.fast_deletes if qs not in querysets_to_remove]
++            
++            # Handle remaining fast deletes (those that weren't combined)
+             for qs in self.fast_deletes:
++                # Skip if this queryset's table was already processed in combined deletes
++                if hasattr(qs, 'model') and qs.model._meta.db_table in processed_tables:
++                    continue
++                    
+                 count = qs._raw_delete(using=self.using)
+                 deleted_counter[qs.model._meta.label] += count
+ 

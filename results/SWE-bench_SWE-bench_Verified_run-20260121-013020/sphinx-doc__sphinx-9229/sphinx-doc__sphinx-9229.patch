@@ -1,0 +1,53 @@
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+index 1f4c98284..8f4c21a46 100644
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -1793,8 +1793,14 @@ class GenericAliasMixin(DataDocumenterMixinBase):
+     """
+ 
+     def should_suppress_directive_header(self) -> bool:
+-        return (inspect.isgenericalias(self.object) or
+-                super().should_suppress_directive_header())
++        # Only suppress the directive header if there's no docstring
++        if inspect.isgenericalias(self.object):
++            docstring = getdoc(self.object, self.get_attr, 
++                              getattr(self, 'config', None) and self.config.autodoc_inherit_docstrings,
++                              self.parent, self.object_name)
++            if not docstring:
++                return True
++        return super().should_suppress_directive_header()
+ 
+     def update_content(self, more_content: StringList) -> None:
+         if inspect.isgenericalias(self.object):
+@@ -1811,8 +1817,14 @@ class NewTypeMixin(DataDocumenterMixinBase):
+     """
+ 
+     def should_suppress_directive_header(self) -> bool:
+-        return (inspect.isNewType(self.object) or
+-                super().should_suppress_directive_header())
++        # Only suppress the directive header if there's no docstring
++        if inspect.isNewType(self.object):
++            docstring = getdoc(self.object, self.get_attr, 
++                              getattr(self, 'config', None) and self.config.autodoc_inherit_docstrings,
++                              self.parent, self.object_name)
++            if not docstring:
++                return True
++        return super().should_suppress_directive_header()
+ 
+     def update_content(self, more_content: StringList) -> None:
+         if inspect.isNewType(self.object):
+@@ -1830,8 +1842,12 @@ class TypeVarMixin(DataDocumenterMixinBase):
+     """
+ 
+     def should_suppress_directive_header(self) -> bool:
+-        return (isinstance(self.object, TypeVar) or
+-                super().should_suppress_directive_header())
++        # Only suppress the directive header if there's no docstring
++        if isinstance(self.object, TypeVar):
++            if self.object.__doc__ != TypeVar.__doc__:
++                return False
++            return True
++        return super().should_suppress_directive_header()
+ 
+     def get_doc(self, ignore: int = None) -> Optional[List[List[str]]]:
+         if ignore is not None:

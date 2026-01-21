@@ -1,0 +1,111 @@
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+index 916478d075..e35e32b68e 100644
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -552,6 +552,11 @@ class YearLookup(Lookup):
+         if self.rhs_is_direct_value():
+             # Skip the extract part by directly using the originating field,
+             # that is self.lhs.lhs.
++            # For iso_year, we shouldn't use the BETWEEN optimization
++            # as it doesn't match the ISO year definition.
++            if getattr(self.lhs, 'lookup_name', None) == 'iso_year':
++                return super().as_sql(compiler, connection)
++            
+             lhs_sql, params = self.process_lhs(compiler, connection, self.lhs.lhs)
+             rhs_sql, _ = self.process_rhs(compiler, connection)
+             rhs_sql = self.get_direct_rhs_sql(connection, rhs_sql)
+diff --git a/tests/db_functions/datetime/test_extract_trunc.py b/tests/db_functions/datetime/test_extract_trunc.py
+index 258600127f..71370b3255 100644
+--- a/tests/db_functions/datetime/test_extract_trunc.py
++++ b/tests/db_functions/datetime/test_extract_trunc.py
+@@ -108,20 +108,38 @@ class DateFunctionTests(TestCase):
+                 qs = DTModel.objects.filter(**{'start_datetime__%s__exact' % lookup: 2015})
+                 self.assertEqual(qs.count(), 1)
+                 query_string = str(qs.query).lower()
+-                self.assertEqual(query_string.count(' between '), 1)
+-                self.assertEqual(query_string.count('extract'), 0)
++                if lookup == 'year':
++                    # Year lookup should use BETWEEN optimization
++                    self.assertEqual(query_string.count(' between '), 1)
++                    self.assertEqual(query_string.count('extract'), 0)
++                else:
++                    # ISO year lookup should use EXTRACT
++                    self.assertEqual(query_string.count(' between '), 0)
++                    self.assertEqual(query_string.count('extract'), 1)
+                 # exact is implied and should be the same
+                 qs = DTModel.objects.filter(**{'start_datetime__%s' % lookup: 2015})
+                 self.assertEqual(qs.count(), 1)
+                 query_string = str(qs.query).lower()
+-                self.assertEqual(query_string.count(' between '), 1)
+-                self.assertEqual(query_string.count('extract'), 0)
++                if lookup == 'year':
++                    # Year lookup should use BETWEEN optimization
++                    self.assertEqual(query_string.count(' between '), 1)
++                    self.assertEqual(query_string.count('extract'), 0)
++                else:
++                    # ISO year lookup should use EXTRACT
++                    self.assertEqual(query_string.count(' between '), 0)
++                    self.assertEqual(query_string.count('extract'), 1)
+                 # date and datetime fields should behave the same
+                 qs = DTModel.objects.filter(**{'start_date__%s' % lookup: 2015})
+                 self.assertEqual(qs.count(), 1)
+                 query_string = str(qs.query).lower()
+-                self.assertEqual(query_string.count(' between '), 1)
+-                self.assertEqual(query_string.count('extract'), 0)
++                if lookup == 'year':
++                    # Year lookup should use BETWEEN optimization
++                    self.assertEqual(query_string.count(' between '), 1)
++                    self.assertEqual(query_string.count('extract'), 0)
++                else:
++                    # ISO year lookup should use EXTRACT
++                    self.assertEqual(query_string.count(' between '), 0)
++                    self.assertEqual(query_string.count('extract'), 1)
+                 # an expression rhs cannot use the between optimization.
+                 qs = DTModel.objects.annotate(
+                     start_year=ExtractYear('start_datetime'),
+@@ -144,10 +162,20 @@ class DateFunctionTests(TestCase):
+             with self.subTest(lookup):
+                 qs = DTModel.objects.filter(**{'start_datetime__%s__gt' % lookup: 2015})
+                 self.assertEqual(qs.count(), 1)
+-                self.assertEqual(str(qs.query).lower().count('extract'), 0)
++                if lookup == 'year':
++                    # Year lookup should use BETWEEN optimization
++                    self.assertEqual(str(qs.query).lower().count('extract'), 0)
++                else:
++                    # ISO year lookup should use EXTRACT
++                    self.assertEqual(str(qs.query).lower().count('extract'), 1)
+                 qs = DTModel.objects.filter(**{'start_datetime__%s__gte' % lookup: 2015})
+                 self.assertEqual(qs.count(), 2)
+-                self.assertEqual(str(qs.query).lower().count('extract'), 0)
++                if lookup == 'year':
++                    # Year lookup should use BETWEEN optimization
++                    self.assertEqual(str(qs.query).lower().count('extract'), 0)
++                else:
++                    # ISO year lookup should use EXTRACT
++                    self.assertEqual(str(qs.query).lower().count('extract'), 1)
+                 qs = DTModel.objects.annotate(
+                     start_year=ExtractYear('start_datetime'),
+                 ).filter(**{'end_datetime__%s__gte' % lookup: F('start_year')})
+@@ -167,10 +195,20 @@ class DateFunctionTests(TestCase):
+             with self.subTest(lookup):
+                 qs = DTModel.objects.filter(**{'start_datetime__%s__lt' % lookup: 2016})
+                 self.assertEqual(qs.count(), 1)
+-                self.assertEqual(str(qs.query).count('extract'), 0)
++                if lookup == 'year':
++                    # Year lookup should use BETWEEN optimization
++                    self.assertEqual(str(qs.query).count('extract'), 0)
++                else:
++                    # ISO year lookup should use EXTRACT
++                    self.assertEqual(str(qs.query).count('extract'), 1)
+                 qs = DTModel.objects.filter(**{'start_datetime__%s__lte' % lookup: 2016})
+                 self.assertEqual(qs.count(), 2)
+-                self.assertEqual(str(qs.query).count('extract'), 0)
++                if lookup == 'year':
++                    # Year lookup should use BETWEEN optimization
++                    self.assertEqual(str(qs.query).count('extract'), 0)
++                else:
++                    # ISO year lookup should use EXTRACT
++                    self.assertEqual(str(qs.query).count('extract'), 1)
+                 qs = DTModel.objects.annotate(
+                     end_year=ExtractYear('end_datetime'),
+                 ).filter(**{'start_datetime__%s__lte' % lookup: F('end_year')})

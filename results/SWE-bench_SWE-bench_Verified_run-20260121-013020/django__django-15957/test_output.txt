@@ -1,0 +1,2153 @@
++ source /opt/miniconda3/bin/activate
+++ _CONDA_ROOT=/opt/miniconda3
+++ . /opt/miniconda3/etc/profile.d/conda.sh
++++ export CONDA_EXE=/opt/miniconda3/bin/conda
++++ CONDA_EXE=/opt/miniconda3/bin/conda
++++ export _CE_M=
++++ _CE_M=
++++ export _CE_CONDA=
++++ _CE_CONDA=
++++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ '[' -z '' ']'
++++ export CONDA_SHLVL=0
++++ CONDA_SHLVL=0
++++ '[' -n '' ']'
++++++ dirname /opt/miniconda3/bin/conda
+++++ dirname /opt/miniconda3/bin
++++ PATH=/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ export PATH
++++ '[' -z '' ']'
++++ PS1=
+++ conda activate
+++ local cmd=activate
+++ case "$cmd" in
+++ __conda_activate activate
+++ '[' -n '' ']'
+++ local ask_conda
++++ PS1=
++++ __conda_exe shell.posix activate
++++ /opt/miniconda3/bin/conda shell.posix activate
+++ ask_conda='PS1='\''(base) '\''
+export PATH='\''/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3'\''
+export CONDA_SHLVL='\''1'\''
+export CONDA_DEFAULT_ENV='\''base'\''
+export CONDA_PROMPT_MODIFIER='\''(base) '\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
+++ eval 'PS1='\''(base) '\''
+export PATH='\''/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3'\''
+export CONDA_SHLVL='\''1'\''
+export CONDA_DEFAULT_ENV='\''base'\''
+export CONDA_PROMPT_MODIFIER='\''(base) '\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
++++ PS1='(base) '
++++ export PATH=/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ PATH=/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ export CONDA_PREFIX=/opt/miniconda3
++++ CONDA_PREFIX=/opt/miniconda3
++++ export CONDA_SHLVL=1
++++ CONDA_SHLVL=1
++++ export CONDA_DEFAULT_ENV=base
++++ CONDA_DEFAULT_ENV=base
++++ export 'CONDA_PROMPT_MODIFIER=(base) '
++++ CONDA_PROMPT_MODIFIER='(base) '
++++ export CONDA_EXE=/opt/miniconda3/bin/conda
++++ CONDA_EXE=/opt/miniconda3/bin/conda
++++ export _CE_M=
++++ _CE_M=
++++ export _CE_CONDA=
++++ _CE_CONDA=
++++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
+++ __conda_hashr
+++ '[' -n '' ']'
+++ '[' -n '' ']'
+++ hash -r
++ conda activate testbed
++ local cmd=activate
++ case "$cmd" in
++ __conda_activate activate testbed
++ '[' -n '' ']'
++ local ask_conda
+++ PS1='(base) '
+++ __conda_exe shell.posix activate testbed
+++ /opt/miniconda3/bin/conda shell.posix activate testbed
++ ask_conda='PS1='\''(testbed) '\''
+export PATH='\''/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_SHLVL='\''2'\''
+export CONDA_DEFAULT_ENV='\''testbed'\''
+export CONDA_PROMPT_MODIFIER='\''(testbed) '\''
+export CONDA_PREFIX_1='\''/opt/miniconda3'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
++ eval 'PS1='\''(testbed) '\''
+export PATH='\''/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_SHLVL='\''2'\''
+export CONDA_DEFAULT_ENV='\''testbed'\''
+export CONDA_PROMPT_MODIFIER='\''(testbed) '\''
+export CONDA_PREFIX_1='\''/opt/miniconda3'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
+++ PS1='(testbed) '
+++ export PATH=/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+++ PATH=/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+++ export CONDA_PREFIX=/opt/miniconda3/envs/testbed
+++ CONDA_PREFIX=/opt/miniconda3/envs/testbed
+++ export CONDA_SHLVL=2
+++ CONDA_SHLVL=2
+++ export CONDA_DEFAULT_ENV=testbed
+++ CONDA_DEFAULT_ENV=testbed
+++ export 'CONDA_PROMPT_MODIFIER=(testbed) '
+++ CONDA_PROMPT_MODIFIER='(testbed) '
+++ export CONDA_PREFIX_1=/opt/miniconda3
+++ CONDA_PREFIX_1=/opt/miniconda3
+++ export CONDA_EXE=/opt/miniconda3/bin/conda
+++ CONDA_EXE=/opt/miniconda3/bin/conda
+++ export _CE_M=
+++ _CE_M=
+++ export _CE_CONDA=
+++ _CE_CONDA=
+++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
+++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++ __conda_hashr
++ '[' -n '' ']'
++ '[' -n '' ']'
++ hash -r
++ cd /testbed
++ git config --global --add safe.directory /testbed
++ cd /testbed
++ git status
+On branch main
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   django/db/models/fields/related_descriptors.py
+	modified:   docs/ref/models/querysets.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
++ git show
+commit fe7e36035dde26dfa52c8a25bfe4c750b23fb558
+Author: SWE-bench <setup@swebench.config>
+Date:   Wed Sep 10 12:59:48 2025 +0000
+
+    SWE-bench
++ git -c core.fileMode=false diff f387d024fc75569d2a4a338bfda76cc2f328f627
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index b192df4fbf..ac0db96a92 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -132,6 +132,11 @@ class ForwardManyToOneDescriptor:
+         related_field = self.field.foreign_related_fields[0]
+         remote_field = self.field.remote_field
+ 
++        # Handle sliced querysets
++        from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
++        original_queryset = queryset
++        queryset, start, stop, step = handle_sliced_queryset(queryset)
++
+         # FIXME: This will need to be revisited when we introduce support for
+         # composite fields. In the meantime we take this practical approach to
+         # solve a regression on 1.6 when the reverse manager in hidden
+@@ -146,6 +151,10 @@ class ForwardManyToOneDescriptor:
+         else:
+             query = {"%s__in" % self.field.related_query_name(): instances}
+         queryset = queryset.filter(**query)
++        
++        # Reapply the slice if needed
++        if start is not None or stop is not None:
++            queryset = apply_slice_to_queryset(queryset, start, stop, step)
+ 
+         # Since we're going to assign directly in the cache,
+         # we must manage the reverse relation cache manually.
+@@ -403,8 +412,17 @@ class ReverseOneToOneDescriptor:
+         rel_obj_attr = self.related.field.get_local_related_value
+         instance_attr = self.related.field.get_foreign_related_value
+         instances_dict = {instance_attr(inst): inst for inst in instances}
++        
++        # Handle sliced querysets
++        from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
++        queryset, start, stop, step = handle_sliced_queryset(queryset)
++        
+         query = {"%s__in" % self.related.field.name: instances}
+         queryset = queryset.filter(**query)
++        
++        # Reapply the slice if needed
++        if start is not None or stop is not None:
++            queryset = apply_slice_to_queryset(queryset, start, stop, step)
+ 
+         # Since we're going to assign directly in the cache,
+         # we must manage the reverse relation cache manually.
+@@ -718,8 +736,17 @@ def create_reverse_many_to_one_manager(superclass, rel):
+             rel_obj_attr = self.field.get_local_related_value
+             instance_attr = self.field.get_foreign_related_value
+             instances_dict = {instance_attr(inst): inst for inst in instances}
++            
++            # Handle sliced querysets
++            from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
++            queryset, start, stop, step = handle_sliced_queryset(queryset)
++            
+             query = {"%s__in" % self.field.name: instances}
+             queryset = queryset.filter(**query)
++            
++            # Reapply the slice if needed
++            if start is not None or stop is not None:
++                queryset = apply_slice_to_queryset(queryset, start, stop, step)
+ 
+             # Since we just bypassed this class' get_queryset(), we must manage
+             # the reverse relation manually.
+@@ -1051,6 +1078,10 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+             queryset._add_hints(instance=instances[0])
+             queryset = queryset.using(queryset._db or self._db)
+ 
++            # Handle sliced querysets
++            from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
++            queryset, start, stop, step = handle_sliced_queryset(queryset)
++            
+             query = {"%s__in" % self.query_field_name: instances}
+             queryset = queryset._next_is_sticky().filter(**query)
+ 
+@@ -1073,6 +1104,10 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+                     for f in fk.local_related_fields
+                 }
+             )
++            
++            # Reapply the slice if needed - must be done after extra() to avoid TypeError
++            if start is not None or stop is not None:
++                queryset = apply_slice_to_queryset(queryset, start, stop, step)
+             return (
+                 queryset,
+                 lambda result: tuple(
+diff --git a/docs/ref/models/querysets.txt b/docs/ref/models/querysets.txt
+index 223bb452b0..a390b1e1e6 100644
+--- a/docs/ref/models/querysets.txt
++++ b/docs/ref/models/querysets.txt
+@@ -1270,6 +1270,11 @@ This can be used to change the default ordering of the queryset:
+     >>> Restaurant.objects.prefetch_related(
+     ...     Prefetch('pizzas__toppings', queryset=Toppings.objects.order_by('name')))
+ 
++You can also use a sliced queryset to limit the number of related objects:
++
++    >>> Restaurant.objects.prefetch_related(
++    ...     Prefetch('pizzas', queryset=Pizza.objects.all()[:5], to_attr='sample_pizzas'))
++
+ Or to call :meth:`~django.db.models.query.QuerySet.select_related()` when
+ applicable to reduce the number of queries even further:
+ 
++ source /opt/miniconda3/bin/activate
+++ _CONDA_ROOT=/opt/miniconda3
+++ . /opt/miniconda3/etc/profile.d/conda.sh
++++ export CONDA_EXE=/opt/miniconda3/bin/conda
++++ CONDA_EXE=/opt/miniconda3/bin/conda
++++ export _CE_M=
++++ _CE_M=
++++ export _CE_CONDA=
++++ _CE_CONDA=
++++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ '[' -z x ']'
+++ conda activate
+++ local cmd=activate
+++ case "$cmd" in
+++ __conda_activate activate
+++ '[' -n '' ']'
+++ local ask_conda
++++ PS1='(testbed) '
++++ __conda_exe shell.posix activate
++++ /opt/miniconda3/bin/conda shell.posix activate
+++ ask_conda='PS1='\''(base) '\''
+export PATH='\''/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3'\''
+export CONDA_SHLVL='\''3'\''
+export CONDA_DEFAULT_ENV='\''base'\''
+export CONDA_PROMPT_MODIFIER='\''(base) '\''
+export CONDA_PREFIX_2='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
+++ eval 'PS1='\''(base) '\''
+export PATH='\''/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3'\''
+export CONDA_SHLVL='\''3'\''
+export CONDA_DEFAULT_ENV='\''base'\''
+export CONDA_PROMPT_MODIFIER='\''(base) '\''
+export CONDA_PREFIX_2='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
++++ PS1='(base) '
++++ export PATH=/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ PATH=/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ export CONDA_PREFIX=/opt/miniconda3
++++ CONDA_PREFIX=/opt/miniconda3
++++ export CONDA_SHLVL=3
++++ CONDA_SHLVL=3
++++ export CONDA_DEFAULT_ENV=base
++++ CONDA_DEFAULT_ENV=base
++++ export 'CONDA_PROMPT_MODIFIER=(base) '
++++ CONDA_PROMPT_MODIFIER='(base) '
++++ export CONDA_PREFIX_2=/opt/miniconda3/envs/testbed
++++ CONDA_PREFIX_2=/opt/miniconda3/envs/testbed
++++ export CONDA_EXE=/opt/miniconda3/bin/conda
++++ CONDA_EXE=/opt/miniconda3/bin/conda
++++ export _CE_M=
++++ _CE_M=
++++ export _CE_CONDA=
++++ _CE_CONDA=
++++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
+++ __conda_hashr
+++ '[' -n '' ']'
+++ '[' -n '' ']'
+++ hash -r
++ conda activate testbed
++ local cmd=activate
++ case "$cmd" in
++ __conda_activate activate testbed
++ '[' -n '' ']'
++ local ask_conda
+++ PS1='(base) '
+++ __conda_exe shell.posix activate testbed
+++ /opt/miniconda3/bin/conda shell.posix activate testbed
++ ask_conda='PS1='\''(testbed) '\''
+export PATH='\''/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_SHLVL='\''4'\''
+export CONDA_DEFAULT_ENV='\''testbed'\''
+export CONDA_PROMPT_MODIFIER='\''(testbed) '\''
+export CONDA_PREFIX_3='\''/opt/miniconda3'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
++ eval 'PS1='\''(testbed) '\''
+export PATH='\''/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_SHLVL='\''4'\''
+export CONDA_DEFAULT_ENV='\''testbed'\''
+export CONDA_PROMPT_MODIFIER='\''(testbed) '\''
+export CONDA_PREFIX_3='\''/opt/miniconda3'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
+++ PS1='(testbed) '
+++ export PATH=/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+++ PATH=/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+++ export CONDA_PREFIX=/opt/miniconda3/envs/testbed
+++ CONDA_PREFIX=/opt/miniconda3/envs/testbed
+++ export CONDA_SHLVL=4
+++ CONDA_SHLVL=4
+++ export CONDA_DEFAULT_ENV=testbed
+++ CONDA_DEFAULT_ENV=testbed
+++ export 'CONDA_PROMPT_MODIFIER=(testbed) '
+++ CONDA_PROMPT_MODIFIER='(testbed) '
+++ export CONDA_PREFIX_3=/opt/miniconda3
+++ CONDA_PREFIX_3=/opt/miniconda3
+++ export CONDA_EXE=/opt/miniconda3/bin/conda
+++ CONDA_EXE=/opt/miniconda3/bin/conda
+++ export _CE_M=
+++ _CE_M=
+++ export _CE_CONDA=
+++ _CE_CONDA=
+++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
+++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++ __conda_hashr
++ '[' -n '' ']'
++ '[' -n '' ']'
++ hash -r
++ python -m pip install -e .
+Obtaining file:///testbed
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: asgiref>=3.5.2 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Django==4.2.dev20250910125948) (3.8.1)
+Requirement already satisfied: sqlparse>=0.2.2 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Django==4.2.dev20250910125948) (0.5.1)
+Requirement already satisfied: typing-extensions>=4 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from asgiref>=3.5.2->Django==4.2.dev20250910125948) (4.12.2)
+Building wheels for collected packages: Django
+  Building editable for Django (pyproject.toml): started
+  Building editable for Django (pyproject.toml): finished with status 'done'
+  Created wheel for Django: filename=django-4.2.dev20250910125948-0.editable-py3-none-any.whl size=27222 sha256=0c51b7784fda7d61371129ec64936bb20491148127a74192efc24e7db62536b2
+  Stored in directory: /tmp/pip-ephem-wheel-cache-uwlmmuj6/wheels/7d/66/67/70d1ee2124ccf21d601c352e25cdca10f611f7c8b3f9ffb9e4
+Successfully built Django
+Installing collected packages: Django
+  Attempting uninstall: Django
+    Found existing installation: Django 4.2.dev20220815062626
+    Uninstalling Django-4.2.dev20220815062626:
+      Successfully uninstalled Django-4.2.dev20220815062626
+Successfully installed Django-4.2.dev20250910125948
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable.It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
++ git checkout f387d024fc75569d2a4a338bfda76cc2f328f627 tests/prefetch_related/tests.py
+Updated 0 paths from 61994be69d
++ git apply -v -
+Checking patch tests/prefetch_related/tests.py...
+Applied patch tests/prefetch_related/tests.py cleanly.
++ : '>>>>> Start Test Output'
++ ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 prefetch_related.tests
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Testing against Django installed in '/testbed/django'
+Importing application prefetch_related
+Found 93 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: auth, contenttypes, messages, prefetch_related, sessions, staticfiles
+  Apply all migrations: admin, sites
+Synchronizing apps without migrations:
+  Creating tables...
+    Creating table django_content_type
+    Creating table auth_permission
+    Creating table auth_group
+    Creating table auth_user
+    Creating table django_session
+    Creating table prefetch_related_author
+    Creating table prefetch_related_authorwithage
+    Creating table prefetch_related_favoriteauthors
+    Creating table prefetch_related_authoraddress
+    Creating table prefetch_related_book
+    Creating table prefetch_related_bookwithyear
+    Creating table prefetch_related_bio
+    Creating table prefetch_related_reader
+    Creating table prefetch_related_bookreview
+    Creating table prefetch_related_qualification
+    Creating table prefetch_related_teacher
+    Creating table prefetch_related_department
+    Creating table prefetch_related_taggeditem
+    Creating table prefetch_related_article
+    Creating table prefetch_related_bookmark
+    Creating table prefetch_related_comment
+    Creating table prefetch_related_house
+    Creating table prefetch_related_room
+    Creating table prefetch_related_person
+    Creating table prefetch_related_employee
+    Creating table prefetch_related_lessonentry
+    Creating table prefetch_related_wordentry
+    Creating table prefetch_related_author2
+    Creating table prefetch_related_pet
+    Creating table prefetch_related_flea
+    Running deferred SQL...
+Running migrations:
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying sites.0001_initial... OK
+  Applying sites.0002_alter_domain_unique... OK
+Creating test database for alias 'other' ('file:memorydb_other?mode=memory&cache=shared')...
+Operations to perform:
+  Synchronize unmigrated apps: auth, contenttypes, messages, prefetch_related, sessions, staticfiles
+  Apply all migrations: admin, sites
+Synchronizing apps without migrations:
+  Creating tables...
+    Creating table django_content_type
+    Creating table auth_permission
+    Creating table auth_group
+    Creating table auth_user
+    Creating table django_session
+    Creating table prefetch_related_author
+    Creating table prefetch_related_authorwithage
+    Creating table prefetch_related_favoriteauthors
+    Creating table prefetch_related_authoraddress
+    Creating table prefetch_related_book
+    Creating table prefetch_related_bookwithyear
+    Creating table prefetch_related_bio
+    Creating table prefetch_related_reader
+    Creating table prefetch_related_bookreview
+    Creating table prefetch_related_qualification
+    Creating table prefetch_related_teacher
+    Creating table prefetch_related_department
+    Creating table prefetch_related_taggeditem
+    Creating table prefetch_related_article
+    Creating table prefetch_related_bookmark
+    Creating table prefetch_related_comment
+    Creating table prefetch_related_house
+    Creating table prefetch_related_room
+    Creating table prefetch_related_person
+    Creating table prefetch_related_employee
+    Creating table prefetch_related_lessonentry
+    Creating table prefetch_related_wordentry
+    Creating table prefetch_related_author2
+    Creating table prefetch_related_pet
+    Creating table prefetch_related_flea
+    Running deferred SQL...
+Running migrations:
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying sites.0001_initial... OK
+  Applying sites.0002_alter_domain_unique... OK
+System check identified no issues (0 silenced).
+test_ambiguous (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_custom_qs (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_filter_deferred (prefetch_related.tests.CustomPrefetchTests)
+Related filtering of prefetched querysets is deferred until necessary. ... ERROR
+test_generic_rel (prefetch_related.tests.CustomPrefetchTests) ... ok
+test_m2m (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_m2m_through_fk (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_m2m_through_gfk (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_nested_prefetch_related_are_not_overwritten (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_nested_prefetch_related_with_duplicate_prefetcher (prefetch_related.tests.CustomPrefetchTests)
+Nested prefetches whose name clashes with descriptor names ... ERROR
+test_o2m_through_m2m (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_raw_queryset (prefetch_related.tests.CustomPrefetchTests) ... ok
+test_reverse_m2m (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_to_attr_cached_property (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_to_attr_doesnt_cache_through_attr_as_list (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_traverse_multiple_items_property (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_traverse_qs (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_traverse_single_item_property (prefetch_related.tests.CustomPrefetchTests) ... ERROR
+test_values_queryset (prefetch_related.tests.CustomPrefetchTests) ... ok
+test_m2m_then_m2m (prefetch_related.tests.DefaultManagerTests) ... ERROR
+test_add_clears_prefetched_objects (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests) ... ERROR
+test_detect_is_fetched (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests)
+Nested prefetch_related() shouldn't trigger duplicate queries for the same ... ERROR
+test_detect_is_fetched_with_to_attr (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests) ... ERROR
+test_prefetch_reverse_foreign_key (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests) ... ERROR
+test_remove_clears_prefetched_objects (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests) ... ERROR
+test_foreignkey (prefetch_related.tests.ForeignKeyToFieldTest) ... ERROR
+test_m2m (prefetch_related.tests.ForeignKeyToFieldTest) ... ERROR
+test_m2m_manager_reused (prefetch_related.tests.ForeignKeyToFieldTest) ... ERROR
+test_charfield_GFK (prefetch_related.tests.GenericRelationTests) ... ok
+test_custom_queryset (prefetch_related.tests.GenericRelationTests) ... ok
+test_deleted_GFK (prefetch_related.tests.GenericRelationTests) ... ok
+test_generic_relation (prefetch_related.tests.GenericRelationTests) ... ok
+test_nullable_GFK (prefetch_related.tests.GenericRelationTests) ... ok
+test_prefetch_GFK (prefetch_related.tests.GenericRelationTests) ... ok
+test_prefetch_GFK_fk_pk (prefetch_related.tests.GenericRelationTests) ... ok
+test_prefetch_GFK_nonint_pk (prefetch_related.tests.GenericRelationTests) ... ok
+test_prefetch_GFK_uuid_pk (prefetch_related.tests.GenericRelationTests) ... ok
+test_traverse_GFK (prefetch_related.tests.GenericRelationTests)
+A 'content_object' can be traversed with prefetch_related() and ... ERROR
+test_order (prefetch_related.tests.LookupOrderingTest) ... ERROR
+test_using_is_honored_custom_qs (prefetch_related.tests.MultiDbTests) ... ERROR
+test_using_is_honored_fkey (prefetch_related.tests.MultiDbTests) ... ERROR
+test_using_is_honored_inheritance (prefetch_related.tests.MultiDbTests) ... ERROR
+test_using_is_honored_m2m (prefetch_related.tests.MultiDbTests) ... ERROR
+test_child_link_prefetch (prefetch_related.tests.MultiTableInheritanceTest) ... ERROR
+test_foreignkey (prefetch_related.tests.MultiTableInheritanceTest) ... ERROR
+test_foreignkey_to_inherited (prefetch_related.tests.MultiTableInheritanceTest) ... ERROR
+test_m2m_to_inheriting_model (prefetch_related.tests.MultiTableInheritanceTest) ... ERROR
+test_parent_link_prefetch (prefetch_related.tests.MultiTableInheritanceTest) ... ERROR
+test_nested_prefetch_is_not_overwritten_by_related_object (prefetch_related.tests.NestedPrefetchTests)
+The prefetched relationship is used rather than populating the reverse ... ERROR
+test_in_bulk (prefetch_related.tests.NullableTest)
+In-bulk does correctly prefetch objects by not using .iterator() ... ERROR
+test_prefetch_nullable (prefetch_related.tests.NullableTest) ... ERROR
+test_traverse_nullable (prefetch_related.tests.NullableTest) ... ERROR
+test_foreignkey_reverse (prefetch_related.tests.PrefetchLimitTests) ... ERROR
+test_m2m_forward (prefetch_related.tests.PrefetchLimitTests) ... ERROR
+test_m2m_reverse (prefetch_related.tests.PrefetchLimitTests) ... ERROR
+test_reverse_ordering (prefetch_related.tests.PrefetchLimitTests) ... ERROR
+test_attribute_error (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_bool (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_clear (prefetch_related.tests.PrefetchRelatedTests) ... ok
+test_count (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_exists (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_filter_deferred (prefetch_related.tests.PrefetchRelatedTests)
+Related filtering of prefetched querysets is deferred on m2m and ... test_foreign_key_then_m2m (prefetch_related.tests.PrefetchRelatedTests)
+A m2m relation can be followed after a relation like ForeignKey that ... ERROR
+test_foreignkey_forward (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_foreignkey_reverse (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_forward_m2m_to_attr_conflict (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_get (prefetch_related.tests.PrefetchRelatedTests)
+Objects retrieved with .get() get the prefetch behavior. ... ERROR
+test_in_and_prefetch_related (prefetch_related.tests.PrefetchRelatedTests)
+Regression test for #20242 - QuerySet "in" didn't work the first time ... ERROR
+test_invalid_final_lookup (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_len (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_m2m_forward (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_m2m_prefetching_iterator_with_chunks (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_m2m_prefetching_iterator_without_chunks (prefetch_related.tests.PrefetchRelatedTests) ... ok
+test_m2m_prefetching_iterator_without_chunks_warning (prefetch_related.tests.PrefetchRelatedTests) ... ok
+test_m2m_reverse (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_m2m_then_m2m (prefetch_related.tests.PrefetchRelatedTests)
+A m2m can be followed through another m2m. ... ERROR
+test_m2m_then_m2m_object_ids (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_m2m_then_reverse_fk_object_ids (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_m2m_then_reverse_one_to_one_object_ids (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_named_values_list (prefetch_related.tests.PrefetchRelatedTests) ... ok
+test_onetoone_reverse_no_match (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_onetoone_reverse_with_to_field_pk (prefetch_related.tests.PrefetchRelatedTests)
+A model (Bio) with a OneToOneField primary key (author) that references ... ERROR
+test_overriding_prefetch (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_prefetch_eq (prefetch_related.tests.PrefetchRelatedTests) ... ok
+test_reverse_m2m_to_attr_conflict (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_reverse_one_to_one_then_m2m (prefetch_related.tests.PrefetchRelatedTests)
+A m2m relation can be followed after going through the select_related ... ERROR
+test_survives_clone (prefetch_related.tests.PrefetchRelatedTests) ... ERROR
+test_basic (prefetch_related.tests.RawQuerySetTests) ... ERROR
+test_clear (prefetch_related.tests.RawQuerySetTests) ... ok
+test_prefetch_before_raw (prefetch_related.tests.RawQuerySetTests) ... ERROR
+test_retrieves_results_from_prefetched_objects_cache (prefetch_related.tests.ReadPrefetchedObjectsCacheTests)
+When intermediary results are prefetched without a destination ... ERROR
+test_bug (prefetch_related.tests.Ticket19607Tests) ... ERROR
+test_bug (prefetch_related.tests.Ticket21410Tests) ... ERROR
+test_bug (prefetch_related.tests.Ticket21760Tests) ... ERROR
+
+======================================================================
+ERROR: test_ambiguous (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 536, in test_ambiguous
+    self.traverse_qs(
+  File "/testbed/tests/prefetch_related/tests.py", line 453, in traverse_qs
+    iter(obj_iter)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_custom_qs (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 785, in test_custom_qs
+    lst1 = list(Person.objects.prefetch_related("houses"))
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_filter_deferred (prefetch_related.tests.CustomPrefetchTests)
+Related filtering of prefetched querysets is deferred until necessary.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1035, in test_filter_deferred
+    list(
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 578, in test_m2m
+    lst1 = self.traverse_qs(
+  File "/testbed/tests/prefetch_related/tests.py", line 453, in traverse_qs
+    iter(obj_iter)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_through_fk (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 622, in test_m2m_through_fk
+    lst1 = self.traverse_qs(
+  File "/testbed/tests/prefetch_related/tests.py", line 453, in traverse_qs
+    iter(obj_iter)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_through_gfk (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 649, in test_m2m_through_gfk
+    lst1 = self.traverse_qs(
+  File "/testbed/tests/prefetch_related/tests.py", line 453, in traverse_qs
+    iter(obj_iter)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_nested_prefetch_related_are_not_overwritten (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 969, in test_nested_prefetch_related_are_not_overwritten
+    list(houses)  # queryset must be evaluated once to reproduce the bug.
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_nested_prefetch_related_with_duplicate_prefetcher (prefetch_related.tests.CustomPrefetchTests)
+Nested prefetches whose name clashes with descriptor names
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 988, in test_nested_prefetch_related_with_duplicate_prefetcher
+    self.traverse_qs(list(houses), [["occupants", "houses", "main_room"]])
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_o2m_through_m2m (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 670, in test_o2m_through_m2m
+    lst1 = self.traverse_qs(
+  File "/testbed/tests/prefetch_related/tests.py", line 453, in traverse_qs
+    iter(obj_iter)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_reverse_m2m (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 600, in test_reverse_m2m
+    lst1 = self.traverse_qs(
+  File "/testbed/tests/prefetch_related/tests.py", line 453, in traverse_qs
+    iter(obj_iter)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_to_attr_cached_property (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1017, in test_to_attr_cached_property
+    for person in persons:
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_to_attr_doesnt_cache_through_attr_as_list (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1008, in test_to_attr_doesnt_cache_through_attr_as_list
+    house = House.objects.prefetch_related(
+  File "/testbed/django/db/models/query.py", line 646, in get
+    num = len(clone)
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_traverse_multiple_items_property (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 762, in test_traverse_multiple_items_property
+    lst1 = self.traverse_qs(
+  File "/testbed/tests/prefetch_related/tests.py", line 453, in traverse_qs
+    iter(obj_iter)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_traverse_qs (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 521, in test_traverse_qs
+    related_objs_normal = ([list(p.houses.all()) for p in qs],)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_traverse_single_item_property (prefetch_related.tests.CustomPrefetchTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 739, in test_traverse_single_item_property
+    lst1 = self.traverse_qs(
+  File "/testbed/tests/prefetch_related/tests.py", line 453, in traverse_qs
+    iter(obj_iter)
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_then_m2m (prefetch_related.tests.DefaultManagerTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1069, in test_m2m_then_m2m
+    depts = "".join(
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_add_clears_prefetched_objects (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1830, in test_add_clears_prefetched_objects
+    prefetch_related_objects([bookwithyear], "bookreview_set")
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_detect_is_fetched (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests)
+Nested prefetch_related() shouldn't trigger duplicate queries for the same
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1748, in test_detect_is_fetched
+    book1, book2 = list(books)
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_detect_is_fetched_with_to_attr (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1804, in test_detect_is_fetched_with_to_attr
+    book1, book2 = list(books)
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_prefetch_reverse_foreign_key (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1820, in test_prefetch_reverse_foreign_key
+    (bookwithyear1,) = BookWithYear.objects.prefetch_related("bookreview_set")
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_remove_clears_prefetched_objects (prefetch_related.tests.DirectPrefetchedObjectCacheReuseTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1840, in test_remove_clears_prefetched_objects
+    prefetch_related_objects([bookwithyear], "bookreview_set")
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_foreignkey (prefetch_related.tests.ForeignKeyToFieldTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1332, in test_foreignkey
+    addresses = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m (prefetch_related.tests.ForeignKeyToFieldTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1340, in test_m2m
+    favorites = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_manager_reused (prefetch_related.tests.ForeignKeyToFieldTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1357, in test_m2m_manager_reused
+    author = Author.objects.prefetch_related(
+  File "/testbed/django/db/models/query.py", line 1051, in first
+    for obj in queryset[:1]:
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_traverse_GFK (prefetch_related.tests.GenericRelationTests)
+A 'content_object' can be traversed with prefetch_related() and
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1155, in test_traverse_GFK
+    readers_of_awesome_books = {
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_order (prefetch_related.tests.LookupOrderingTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1415, in test_order
+    [list(p.primary_house.occupants.all()) for p in qs]
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_using_is_honored_custom_qs (prefetch_related.tests.MultiDbTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1587, in test_using_is_honored_custom_qs
+    books = "".join(
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_using_is_honored_fkey (prefetch_related.tests.MultiDbTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1536, in test_using_is_honored_fkey
+    books = ", ".join(
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_using_is_honored_inheritance (prefetch_related.tests.MultiDbTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1563, in test_using_is_honored_inheritance
+    authors = ", ".join(a.author.name for a in A.prefetch_related("author"))
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_using_is_honored_m2m (prefetch_related.tests.MultiDbTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1496, in test_using_is_honored_m2m
+    books = "".join(
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_child_link_prefetch (prefetch_related.tests.MultiTableInheritanceTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/django/test/utils.py", line 460, in inner
+    return func(*args, **kwargs)
+  File "/testbed/tests/prefetch_related/tests.py", line 1301, in test_child_link_prefetch
+    authors = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 417, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_foreignkey (prefetch_related.tests.MultiTableInheritanceTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1266, in test_foreignkey
+    addresses = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_foreignkey_to_inherited (prefetch_related.tests.MultiTableInheritanceTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1274, in test_foreignkey_to_inherited
+    titles = [obj.book.title for obj in qs]
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_to_inheriting_model (prefetch_related.tests.MultiTableInheritanceTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1280, in test_m2m_to_inheriting_model
+    lst = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_parent_link_prefetch (prefetch_related.tests.MultiTableInheritanceTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1296, in test_parent_link_prefetch
+    [a.author for a in AuthorWithAge.objects.prefetch_related("author")]
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_nested_prefetch_is_not_overwritten_by_related_object (prefetch_related.tests.NestedPrefetchTests)
+The prefetched relationship is used rather than populating the reverse
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1906, in test_nested_prefetch_is_not_overwritten_by_related_object
+    house = queryset.first()
+  File "/testbed/django/db/models/query.py", line 1051, in first
+    for obj in queryset[:1]:
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_in_bulk (prefetch_related.tests.NullableTest)
+In-bulk does correctly prefetch objects by not using .iterator()
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1465, in test_in_bulk
+    bulk = Employee.objects.prefetch_related("serfs").in_bulk(
+  File "/testbed/django/db/models/query.py", line 1110, in in_bulk
+    return {getattr(obj, field_name): obj for obj in qs}
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_prefetch_nullable (prefetch_related.tests.NullableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1445, in test_prefetch_nullable
+    co_serfs = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_traverse_nullable (prefetch_related.tests.NullableTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1430, in test_traverse_nullable
+    co_serfs = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_foreignkey_reverse (prefetch_related.tests.PrefetchLimitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1943, in test_foreignkey_reverse
+    books = list(
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_forward (prefetch_related.tests.PrefetchLimitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1917, in test_m2m_forward
+    books = list(
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_reverse (prefetch_related.tests.PrefetchLimitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1930, in test_m2m_reverse
+    authors = list(
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_reverse_ordering (prefetch_related.tests.PrefetchLimitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1966, in test_reverse_ordering
+    books = list(
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_attribute_error (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 278, in test_attribute_error
+    list(qs)
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_bool (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 157, in test_bool
+    bool(qs)
+  File "/testbed/django/db/models/query.py", line 408, in __bool__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_count (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 163, in test_count
+    [b.first_time_authors.count() for b in qs]
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_exists (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 168, in test_exists
+    [b.first_time_authors.exists() for b in qs]
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_filter_deferred (prefetch_related.tests.PrefetchRelatedTests) (relation='authors')
+Related filtering of prefetched querysets is deferred on m2m and
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 362, in test_filter_deferred
+    list(Book.objects.prefetch_related(relation))
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_filter_deferred (prefetch_related.tests.PrefetchRelatedTests) (relation='first_time_authors')
+Related filtering of prefetched querysets is deferred on m2m and
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 362, in test_filter_deferred
+    list(Book.objects.prefetch_related(relation))
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_foreign_key_then_m2m (prefetch_related.tests.PrefetchRelatedTests)
+A m2m relation can be followed after a relation like ForeignKey that
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 254, in test_foreign_key_then_m2m
+    lists = [[str(r) for r in a.first_book.read_by.all()] for a in qs]
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_foreignkey_forward (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 96, in test_foreignkey_forward
+    books = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_foreignkey_reverse (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 105, in test_foreignkey_reverse
+    [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_forward_m2m_to_attr_conflict (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 305, in test_forward_m2m_to_attr_conflict
+    list(
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_get (prefetch_related.tests.PrefetchRelatedTests)
+Objects retrieved with .get() get the prefetch behavior.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 239, in test_get
+    author = Author.objects.prefetch_related("books__read_by").get(
+  File "/testbed/django/db/models/query.py", line 646, in get
+    num = len(clone)
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_in_and_prefetch_related (prefetch_related.tests.PrefetchRelatedTests)
+Regression test for #20242 - QuerySet "in" didn't work the first time
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 178, in test_in_and_prefetch_related
+    self.assertIn(qs[0], qs)
+  File "/testbed/django/db/models/query.py", line 445, in __getitem__
+    qs._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_invalid_final_lookup (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 289, in test_invalid_final_lookup
+    list(qs)
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_len (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 151, in test_len
+    len(qs)
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_forward (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 78, in test_m2m_forward
+    lists = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_prefetching_iterator_with_chunks (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 374, in test_m2m_prefetching_iterator_with_chunks
+    authors = [
+  File "/testbed/tests/prefetch_related/tests.py", line 374, in <listcomp>
+    authors = [
+  File "/testbed/django/db/models/query.py", line 517, in _iterator
+    prefetch_related_objects(results, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_reverse (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 87, in test_m2m_reverse
+    lists = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_then_m2m (prefetch_related.tests.PrefetchRelatedTests)
+A m2m can be followed through another m2m.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 190, in test_m2m_then_m2m
+    lists = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_then_m2m_object_ids (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 336, in test_m2m_then_m2m_object_ids
+    list(Book.objects.prefetch_related("authors__favorite_authors"))
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_then_reverse_fk_object_ids (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 329, in test_m2m_then_reverse_fk_object_ids
+    list(Book.objects.prefetch_related("authors__addresses"))
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_m2m_then_reverse_one_to_one_object_ids (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 343, in test_m2m_then_reverse_one_to_one_object_ids
+    list(Book.objects.prefetch_related("authors__authorwithage"))
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_onetoone_reverse_no_match (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 115, in test_onetoone_reverse_no_match
+    book = Book.objects.prefetch_related("bookwithyear").all()[0]
+  File "/testbed/django/db/models/query.py", line 445, in __getitem__
+    qs._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 417, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_onetoone_reverse_with_to_field_pk (prefetch_related.tests.PrefetchRelatedTests)
+A model (Bio) with a OneToOneField primary key (author) that references
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 136, in test_onetoone_reverse_with_to_field_pk
+    for author in authors:
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 417, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_overriding_prefetch (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 206, in test_overriding_prefetch
+    lists = [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_reverse_m2m_to_attr_conflict (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 318, in test_reverse_m2m_to_attr_conflict
+    list(
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_reverse_one_to_one_then_m2m (prefetch_related.tests.PrefetchRelatedTests)
+A m2m relation can be followed after going through the select_related
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 269, in test_reverse_one_to_one_then_m2m
+    list(qs.all())
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_survives_clone (prefetch_related.tests.PrefetchRelatedTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 141, in test_survives_clone
+    [
+  File "/testbed/django/db/models/query.py", line 394, in __iter__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 741, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_basic (prefetch_related.tests.RawQuerySetTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 411, in test_basic
+    book1 = list(books)[0]
+  File "/testbed/django/db/models/query.py", line 2067, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 2064, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 2043, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_prefetch_before_raw (prefetch_related.tests.RawQuerySetTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 423, in test_prefetch_before_raw
+    book1 = list(books)[0]
+  File "/testbed/django/db/models/query.py", line 2067, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 2064, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 2043, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 1082, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_retrieves_results_from_prefetched_objects_cache (prefetch_related.tests.ReadPrefetchedObjectsCacheTests)
+When intermediary results are prefetched without a destination
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1881, in test_retrieves_results_from_prefetched_objects_cache
+    self.assertSequenceEqual(authors, [self.author1, self.author2])
+  File "/opt/miniconda3/envs/testbed/lib/python3.9/unittest/case.py", line 955, in assertSequenceEqual
+    len1 = len(seq1)
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_bug (prefetch_related.tests.Ticket19607Tests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1647, in test_bug
+    list(
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_bug (prefetch_related.tests.Ticket21410Tests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1673, in test_bug
+    list(Author2.objects.prefetch_related("first_book", "favorite_books"))
+  File "/testbed/django/db/models/query.py", line 376, in __len__
+    self._fetch_all()
+  File "/testbed/django/db/models/query.py", line 1878, in _fetch_all
+    self._prefetch_related_objects()
+  File "/testbed/django/db/models/query.py", line 1267, in _prefetch_related_objects
+    prefetch_related_objects(self._result_cache, *self._prefetch_related_lookups)
+  File "/testbed/django/db/models/query.py", line 2316, in prefetch_related_objects
+    obj_list, additional_lookups = prefetch_one_level(
+  File "/testbed/django/db/models/query.py", line 2458, in prefetch_one_level
+    ) = prefetcher.get_prefetch_queryset(instances, lookup.get_current_queryset(level))
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+======================================================================
+ERROR: test_bug (prefetch_related.tests.Ticket21760Tests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/testbed/tests/prefetch_related/tests.py", line 1691, in test_bug
+    queryset = prefetcher.get_prefetch_queryset(list(Room.objects.all()))[0]
+  File "/testbed/django/db/models/fields/related_descriptors.py", line 136, in get_prefetch_queryset
+    from django.db.models.query_utils_additions import handle_sliced_queryset, apply_slice_to_queryset
+ModuleNotFoundError: No module named 'django.db.models.query_utils_additions'
+
+----------------------------------------------------------------------
+Ran 93 tests in 0.143s
+
+FAILED (errors=76)
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Destroying test database for alias 'other' ('file:memorydb_other?mode=memory&cache=shared')...
++ : '>>>>> End Test Output'
++ git checkout f387d024fc75569d2a4a338bfda76cc2f328f627 tests/prefetch_related/tests.py
+Updated 1 path from 61994be69d

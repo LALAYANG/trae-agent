@@ -1,0 +1,42 @@
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+index 5089737034..f0e11f2f3f 100644
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -401,7 +401,10 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
+             placeholder = '(' + ', '.join(sqls) + ')'
+             return (placeholder, sqls_params)
+         else:
+-            if not getattr(self.rhs, 'has_select_fields', True):
++            # Always clear select clause and add only the pk field for subqueries
++            # in __in lookups to avoid the "subquery must return only one column" error
++            # This is especially important when the subquery is part of a Q object with OR
++            if hasattr(self.rhs, 'clear_select_clause') and hasattr(self.rhs, 'add_fields'):
+                 self.rhs.clear_select_clause()
+                 self.rhs.add_fields(['pk'])
+             return super().process_rhs(compiler, connection)
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 188b640850..70d2321843 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -57,7 +57,20 @@ class Q(tree.Node):
+         return obj
+ 
+     def __or__(self, other):
+-        return self._combine(other, self.OR)
++        # When combining with OR, ensure that any QuerySet in the children
++        # only selects the primary key to avoid "subquery must return only one column" errors
++        result = self._combine(other, self.OR)
++        
++        # Process the children to ensure any QuerySets only select the PK
++        for child in result.children:
++            if isinstance(child, tuple) and len(child) == 2:
++                lookup, value = child
++                if hasattr(value, 'query') and hasattr(value, 'model') and hasattr(value.query, 'clear_select_clause'):
++                    # It's a QuerySet
++                    value.query.clear_select_clause()
++                    value.query.add_fields(['pk'])
++        
++        return result
+ 
+     def __and__(self, other):
+         return self._combine(other, self.AND)

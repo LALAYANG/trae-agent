@@ -21,6 +21,7 @@ class _BashSession:
 
     _started: bool
     _timed_out: bool
+    _initialized: bool
 
     command: str = "/bin/bash"
     _output_delay: float = 0.2  # seconds
@@ -30,6 +31,7 @@ class _BashSession:
     def __init__(self) -> None:
         self._started = False
         self._timed_out = False
+        self._initialized = False
         self._process: asyncio.subprocess.Process | None = None
 
     async def start(self) -> None:
@@ -59,6 +61,23 @@ class _BashSession:
             )
 
         self._started = True
+
+    async def initialize_environment(self) -> None:
+        """Initialize the environment for SWE-bench (activate conda testbed)."""
+        if self._initialized:
+            return
+        self._initialized = True
+
+        # Check if running in SWE-bench container with conda
+        # Activate testbed environment to match SWE-bench eval.sh setup
+        # Note: Instance-specific eval_commands (e.g., LANG exports) are already set
+        # in the parent process environment and inherited by this subprocess
+        init_cmd = (
+            "if [ -f /opt/miniconda3/bin/activate ]; then "
+            "source /opt/miniconda3/bin/activate && conda activate testbed 2>/dev/null; "
+            "fi"
+        )
+        await self.run(init_cmd)
 
     async def stop(self) -> None:
         """Terminate the bash shell."""
@@ -216,6 +235,7 @@ class BashTool(Tool):
                 await self._session.stop()
             self._session = _BashSession()
             await self._session.start()
+            await self._session.initialize_environment()
 
             return ToolExecResult(output="tool has been restarted.")
 
@@ -223,6 +243,7 @@ class BashTool(Tool):
             try:
                 self._session = _BashSession()
                 await self._session.start()
+                await self._session.initialize_environment()
             except Exception as e:
                 return ToolExecResult(error=f"Error starting bash session: {e}", error_code=-1)
 

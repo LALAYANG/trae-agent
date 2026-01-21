@@ -1,0 +1,103 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9735ce10c8..baf65bd9a0 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -549,9 +549,98 @@ class Query(BaseExpression):
+         """
+         Perform a COUNT() query using the current filter constraints.
+         """
++        from django.db.models.expressions import Subquery, OuterRef
++        from django.db.models.aggregates import Count
++        
+         obj = self.clone()
++        
++        # For simple queries with no annotations, values, distinct, or complex filters,
++        # we can optimize by removing unused annotations
++        if (not self.annotations or not self.values_select and not self.distinct 
++                and len(self.alias_map) <= 1):  # Only the base table
++            # Find annotations that are not used in filters, other annotations, or ordering
++            used_annotations = set()
++            
++            # Check which annotations are used in filters, ordering, or other annotations
++            for name, annotation in list(obj.annotations.items()):
++                # Keep annotations that are referenced in WHERE, HAVING, or ORDER BY
++                if self._annotation_is_referenced(name):
++                    used_annotations.add(name)
++                    continue
++                
++                # Check if it's a Subquery
++                if isinstance(annotation, Subquery) or (
++                    hasattr(annotation, 'get_source_expressions') and
++                    any(isinstance(expr, Subquery) for expr in annotation.get_source_expressions())
++                ):
++                    used_annotations.add(name)
++                    continue
++                    
++                # Keep annotations that are referenced by other annotations
++                for other_name, other_annotation in obj.annotations.items():
++                    if name != other_name and hasattr(other_annotation, 'get_source_expressions'):
++                        for expr in other_annotation.get_source_expressions():
++                            if hasattr(expr, 'name') and expr.name == name:
++                                used_annotations.add(name)
++                                break
++            
++            # Remove unused annotations
++            for name in list(obj.annotations.keys()):
++                if name not in used_annotations:
++                    del obj.annotations[name]
++                    if obj.annotation_select_mask and name in obj.annotation_select_mask:
++                        obj.annotation_select_mask.remove(name)
++        
++        # Add the count annotation and get the result
+         obj.add_annotation(Count("*"), alias="__count", is_summary=True)
+         return obj.get_aggregation(using, ["__count"])["__count"]
++        
++    def _annotation_is_referenced(self, annotation_name):
++        """
++        Check if an annotation is referenced in WHERE, HAVING, or ORDER BY clauses.
++        """
++        # Check WHERE clause
++        if self.where and self._annotation_in_node(annotation_name, self.where):
++            return True
++            
++        # Check HAVING clause
++        if hasattr(self, 'having') and self.having and self._annotation_in_node(annotation_name, self.having):
++            return True
++            
++        # Check ORDER BY
++        for expr in self.order_by:
++            if isinstance(expr, str) and expr.lstrip('-') == annotation_name:
++                return True
++            elif hasattr(expr, 'contains_aggregate') and expr.contains_aggregate:
++                # This is a complex expression, we need to check if it references the annotation
++                if hasattr(expr, 'name') and expr.name == annotation_name:
++                    return True
++                # Check source expressions if available
++                if hasattr(expr, 'get_source_expressions'):
++                    for source in expr.get_source_expressions():
++                        if hasattr(source, 'name') and source.name == annotation_name:
++                            return True
++        
++        return False
++        
++    def _annotation_in_node(self, annotation_name, node):
++        """
++        Recursively check if an annotation is referenced in a WHERE/HAVING node.
++        """
++        if hasattr(node, 'children'):
++            return any(self._annotation_in_node(annotation_name, child) for child in node.children)
++            
++        # Check if this is a lookup (e.g., field__gt=value)
++        if hasattr(node, 'lhs'):
++            if hasattr(node.lhs, 'name') and node.lhs.name == annotation_name:
++                return True
++                
++        # Check right-hand side as well
++        if hasattr(node, 'rhs'):
++            if hasattr(node.rhs, 'name') and node.rhs.name == annotation_name:
++                return True
++                
++        return False
+ 
+     def has_filters(self):
+         return self.where

@@ -1,0 +1,107 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 0a5e5ff673..68785c5491 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -406,7 +406,14 @@ class Model(metaclass=ModelBase):
+         # Alias some things as locals to avoid repeat global lookups
+         cls = self.__class__
+         opts = self._meta
+-        _setattr = setattr
++        
++        # Custom setattr function to handle enum values
++        import enum
++        def _setattr(instance, name, value):
++            if isinstance(value, enum.Enum):
++                value = value.value
++            object.__setattr__(instance, name, value)
++            
+         _DEFERRED = DEFERRED
+ 
+         pre_init.send(sender=cls, args=args, kwargs=kwargs)
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index d610dc86f0..6c0b7ba230 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -578,6 +578,9 @@ class Field(RegisterLookupMixin):
+         django.core.exceptions.ValidationError if the data can't be converted.
+         Return the converted value. Subclasses should override this.
+         """
++        import enum
++        if isinstance(value, enum.Enum):
++            return value.value
+         return value
+ 
+     @cached_property
+@@ -790,8 +793,11 @@ class Field(RegisterLookupMixin):
+ 
+     def get_prep_value(self, value):
+         """Perform preliminary non-db specific value checks and conversions."""
++        import enum
+         if isinstance(value, Promise):
+             value = value._proxy____cast()
++        if isinstance(value, enum.Enum):
++            value = value.value
+         return value
+ 
+     def get_db_prep_value(self, value, connection, prepared=False):
+@@ -971,6 +977,12 @@ class CharField(Field):
+     def __init__(self, *args, **kwargs):
+         super().__init__(*args, **kwargs)
+         self.validators.append(validators.MaxLengthValidator(self.max_length))
++        
++    def get_prep_value(self, value):
++        import enum
++        if isinstance(value, enum.Enum):
++            value = value.value
++        return super().get_prep_value(value)
+ 
+     def check(self, **kwargs):
+         return [
+diff --git a/django/db/models/fields/mixins.py b/django/db/models/fields/mixins.py
+index 3afa8d9304..19f182f321 100644
+--- a/django/db/models/fields/mixins.py
++++ b/django/db/models/fields/mixins.py
+@@ -1,8 +1,24 @@
++import enum
+ from django.core import checks
+ 
+ NOT_PROVIDED = object()
+ 
+ 
++class EnumMixin:
++    """
++    Mixin for handling enum values in model fields.
++    """
++    def get_prep_value(self, value):
++        if isinstance(value, enum.Enum):
++            value = value.value
++        return super().get_prep_value(value)
++        
++    def to_python(self, value):
++        if isinstance(value, enum.Enum):
++            value = value.value
++        return super().to_python(value)
++
++
+ class FieldCacheMixin:
+     """Provide an API for working with the model's fields value cache."""
+ 
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 189fb4fa44..8df4803359 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -136,6 +136,14 @@ class DeferredAttribute:
+                 instance.refresh_from_db(fields=[field_name])
+                 val = getattr(instance, field_name)
+             data[field_name] = val
++        
++        # Convert enum values to their primitive types
++        value = data[field_name]
++        import enum
++        if isinstance(value, enum.Enum):
++            value = value.value
++            data[field_name] = value
++        
+         return data[field_name]
+ 
+     def _check_parent_chain(self, instance):

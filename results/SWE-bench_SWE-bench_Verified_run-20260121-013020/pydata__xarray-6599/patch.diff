@@ -1,0 +1,146 @@
+diff --git a/xarray/core/computation.py b/xarray/core/computation.py
+index 823cbe02..5c5601e0 100644
+--- a/xarray/core/computation.py
++++ b/xarray/core/computation.py
+@@ -1892,6 +1892,7 @@ def polyval(
+     xarray.DataArray.polyfit
+     numpy.polynomial.polynomial.polyval
+     """
++    from .dataarray import DataArray
+ 
+     if degree_dim not in coeffs._indexes:
+         raise ValueError(
+@@ -1901,39 +1902,112 @@ def polyval(
+         raise ValueError(
+             f"Dimension `{degree_dim}` should be of integer dtype. Received {coeffs[degree_dim].dtype} instead."
+         )
++    
++    # Special handling for DataArrays with timedelta coordinates
++    if (isinstance(coord, DataArray) and hasattr(coord, 'dims') and len(coord.dims) == 1 and
++            hasattr(coord, coord.dims[0]) and hasattr(coord[coord.dims[0]], 'dtype') and 
++            coord[coord.dims[0]].dtype.kind == 'm'):
++        
++        # Get the coordinate dimension and timedelta values
++        coord_dim = coord.dims[0]
++        timedeltas = coord[coord_dim].values.astype('timedelta64[s]').astype(np.float64)
++        
++        # Get the coefficient values
++        max_deg = coeffs[degree_dim].max().item()
++        coeffs_reindexed = coeffs.reindex(
++            {degree_dim: np.arange(max_deg + 1)}, fill_value=0, copy=False
++        )
++        
++        # Get non-degree dimensions from coeffs
++        non_degree_dims = [dim for dim in coeffs.dims if dim != degree_dim]
++        
++        # Special case for coefficients with one non-degree dimension
++        if len(non_degree_dims) == 1:
++            axis_dim = non_degree_dims[0]
++            axis_coords = coeffs[axis_dim].values
++            
++            # Initialize result array with the correct shape
++            if coeffs.dims[0] == axis_dim:
++                # If axis_dim was the first dimension in coeffs, result should be (axis, coord)
++                result = np.zeros((len(axis_coords), len(timedeltas)))
++                dims = (axis_dim, coord_dim)
++                
++                # For each axis
++                for j in range(len(axis_coords)):
++                    # For each coordinate value
++                    for i, t in enumerate(timedeltas):
++                        # Get coefficients for this axis
++                        axis_coeffs = coeffs_reindexed.isel({axis_dim: j}).values
++                        
++                        # Evaluate polynomial using Horner's method
++                        val = axis_coeffs[-1]  # Start with constant term
++                        for k in range(len(axis_coeffs) - 2, -1, -1):
++                            val = val * t + axis_coeffs[k]
++                        
++                        result[j, i] = val
++            else:
++                # Otherwise, result should be (coord, axis)
++                result = np.zeros((len(timedeltas), len(axis_coords)))
++                dims = (coord_dim, axis_dim)
++                
++                # For each coordinate value
++                for i, t in enumerate(timedeltas):
++                    # For each axis
++                    for j in range(len(axis_coords)):
++                        # Get coefficients for this axis
++                        axis_coeffs = coeffs_reindexed.isel({axis_dim: j}).values
++                        
++                        # Evaluate polynomial using Horner's method
++                        val = axis_coeffs[-1]  # Start with constant term
++                        for k in range(len(axis_coeffs) - 2, -1, -1):
++                            val = val * t + axis_coeffs[k]
++                        
++                        result[i, j] = val
++            
++            # Create a DataArray with the correct dimensions and coordinates
++            return DataArray(
++                result,
++                dims=dims,
++                coords={
++                    coord_dim: coord[coord_dim].values,
++                    axis_dim: coeffs[axis_dim].values
++                }
++            )
++    
++    # Standard implementation for other cases
+     max_deg = coeffs[degree_dim].max().item()
+     coeffs = coeffs.reindex(
+         {degree_dim: np.arange(max_deg + 1)}, fill_value=0, copy=False
+     )
+-    coord = _ensure_numeric(coord)  # type: ignore # https://github.com/python/mypy/issues/1533 ?
+-
++    coord = _ensure_numeric(coord)  # type: ignore
++    
+     # using Horner's method
+     # https://en.wikipedia.org/wiki/Horner%27s_method
+     res = coeffs.isel({degree_dim: max_deg}, drop=True) + zeros_like(coord)
+     for deg in range(max_deg - 1, -1, -1):
+         res *= coord
+         res += coeffs.isel({degree_dim: deg}, drop=True)
+-
++    
+     return res
+ 
+ 
+ def _ensure_numeric(data: T_Xarray) -> T_Xarray:
+-    """Converts all datetime64 variables to float64
++    """Converts all datetime64 and timedelta64 variables to float64
+ 
+     Parameters
+     ----------
+     data : DataArray or Dataset
+-        Variables with possible datetime dtypes.
++        Variables with possible datetime or timedelta dtypes.
+ 
+     Returns
+     -------
+     DataArray or Dataset
+-        Variables with datetime64 dtypes converted to float64.
++        Variables with datetime64 or timedelta64 dtypes converted to float64.
+     """
+     from .dataset import Dataset
+ 
+     def to_floatable(x: DataArray) -> DataArray:
+-        if x.dtype.kind in "mM":
++        if x.dtype.kind == 'M':  # datetime64
+             return x.copy(
+                 data=datetime_to_numeric(
+                     x.data,
+@@ -1941,6 +2015,13 @@ def _ensure_numeric(data: T_Xarray) -> T_Xarray:
+                     datetime_unit="ns",
+                 ),
+             )
++        elif x.dtype.kind == 'm':  # timedelta64
++            # For timedeltas, convert to float seconds
++            # We need to be careful about the units to avoid overflow
++            # Convert to float64 in seconds (divide by 1e9 for nanoseconds)
++            return x.copy(
++                data=x.data.astype('timedelta64[ns]').astype(np.float64) / 1e9,
++            )
+         return x
+ 
+     if isinstance(data, Dataset):

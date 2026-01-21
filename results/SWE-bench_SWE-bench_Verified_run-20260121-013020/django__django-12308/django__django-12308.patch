@@ -1,0 +1,37 @@
+diff --git a/django/contrib/admin/utils.py b/django/contrib/admin/utils.py
+index e4ddc8f017..ae5e0d4b0a 100644
+--- a/django/contrib/admin/utils.py
++++ b/django/contrib/admin/utils.py
+@@ -398,6 +398,9 @@ def display_for_field(value, field, empty_value_display):
+         return formats.number_format(value)
+     elif isinstance(field, models.FileField) and value:
+         return format_html('<a href="{}">{}</a>', value.url, value)
++    elif isinstance(field, models.JSONField):
++        from django.forms import JSONField as JSONFormField
++        return JSONFormField().prepare_value(value)
+     else:
+         return display_for_value(value, empty_value_display)
+ 
+diff --git a/tests/admin_utils/tests.py b/tests/admin_utils/tests.py
+index 463ba9556d..c894945239 100644
+--- a/tests/admin_utils/tests.py
++++ b/tests/admin_utils/tests.py
+@@ -196,6 +196,18 @@ class UtilsTests(SimpleTestCase):
+ 
+         display_value = display_for_field(12345, models.IntegerField(), self.empty_value)
+         self.assertEqual(display_value, '12,345')
++        
++    def test_json_display_for_field(self):
++        """
++        JSONField values are properly displayed as JSON strings.
++        """
++        field = models.JSONField()
++        value = {"foo": "bar", "baz": [1, 2, 3]}
++        display_value = display_for_field(value, field, self.empty_value)
++        self.assertEqual(display_value, '{"foo": "bar", "baz": [1, 2, 3]}')
++        # Make sure it's valid JSON
++        import json
++        self.assertEqual(json.loads(display_value), value)
+ 
+     def test_list_display_for_value(self):
+         display_value = display_for_value([1, 2, 3], self.empty_value)

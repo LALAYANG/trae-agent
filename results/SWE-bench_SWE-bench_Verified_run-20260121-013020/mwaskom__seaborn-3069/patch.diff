@@ -1,0 +1,46 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 4f0290a4..1b4884bb 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -25,7 +25,7 @@ from seaborn._marks.base import Mark
+ from seaborn._stats.base import Stat
+ from seaborn._core.data import PlotData
+ from seaborn._core.moves import Move
+-from seaborn._core.scales import Scale
++from seaborn._core.scales import Scale, Nominal
+ from seaborn._core.subplots import Subplots
+ from seaborn._core.groupby import GroupBy
+ from seaborn._core.properties import PROPERTIES, Property
+@@ -1626,13 +1626,30 @@ class Plotter:
+                 self._figure.legends.append(legend)
+ 
+     def _finalize_figure(self, p: Plot) -> None:
+-
+         for sub in self._subplots:
+             ax = sub["ax"]
+             for axis in "xy":
+                 axis_key = sub[axis]
++                
++                # Handle Nominal scales like categorical scales
++                if axis_key in p._scales and isinstance(p._scales[axis_key], Nominal):
++                    # 1. Get the number of ticks (categories)
++                    n = len(getattr(ax, f"get_{axis}ticks")())
++                    
++                    # 2. Disable grid for nominal scales
++                    getattr(ax, f"{axis}axis").grid(False)
++                    
++                    # 3. Set limits to extend +/- 0.5 beyond first and last tick
++                    if axis == "x":
++                        ax.set_xlim(-.5, n - .5, auto=None)
++                    else:
++                        # 4. Invert y-axis for nominal scales on y-axis
++                        ax.set_ylim(n - .5, -.5, auto=None)
++                    
++                    # Skip the regular limit setting for this axis
++                    continue
+ 
+-                # Axis limits
++                # Regular axis limits
+                 if axis_key in p._limits:
+                     convert_units = getattr(ax, f"{axis}axis").convert_units
+                     a, b = p._limits[axis_key]

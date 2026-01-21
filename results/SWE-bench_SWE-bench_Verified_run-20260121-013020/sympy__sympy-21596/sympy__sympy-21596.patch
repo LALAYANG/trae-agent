@@ -1,0 +1,103 @@
+diff --git a/sympy/sets/handlers/intersection.py b/sympy/sets/handlers/intersection.py
+index c54dc8f72a..146ac290ba 100644
+--- a/sympy/sets/handlers/intersection.py
++++ b/sympy/sets/handlers/intersection.py
+@@ -280,6 +280,7 @@ def intersection_sets(self, other): # noqa:F811
+         from sympy.core.function import expand_complex
+         from sympy.solvers.solvers import denoms, solve_linear
+         from sympy.core.relational import Eq
++        from sympy.solvers.solveset import solveset
+         f = self.lamda.expr
+         n = self.lamda.variables[0]
+ 
+@@ -293,33 +294,57 @@ def intersection_sets(self, other): # noqa:F811
+         im = im.subs(n_, n)
+         ifree = im.free_symbols
+         lam = Lambda(n, re)
++        
+         if im.is_zero:
+-            # allow re-evaluation
+-            # of self in this case to make
+-            # the result canonical
++            # If imaginary part is identically zero, return the original imageset
++            # with the same base set
+             pass
+         elif im.is_zero is False:
++            # If imaginary part is definitely non-zero, return empty set
+             return S.EmptySet
+         elif ifree != {n}:
++            # If imaginary part has other symbols, we can't determine
+             return None
+         else:
+-            # univarite imaginary part in same variable
+-            x, xis = zip(*[solve_linear(i, 0) for i in Mul.make_args(im) if n in i.free_symbols])
+-            if x and all(i == n for i in x):
+-                base_set -= FiniteSet(xis)
+-            else:
+-                base_set -= ConditionSet(n, Eq(im, 0), S.Integers)
+-        # exclude values that make denominators 0
++            # For the intersection with Reals, we need to find values where im = 0
++            # First try to solve using linear methods
++            try:
++                x, xis = zip(*[solve_linear(i, 0) for i in Mul.make_args(im) if n in i.free_symbols])
++                if x and all(i == n for i in x):
++                    # If we can solve it linearly, return the values that make im = 0
++                    solutions = FiniteSet(*xis)
++                    # Filter solutions to be in the base set
++                    valid_solutions = FiniteSet(*[s for s in xis if s in base_set])
++                    return imageset(lam, valid_solutions)
++            except (ValueError, TypeError):
++                pass
++            
++            # If linear methods fail, try general solving
++            try:
++                solutions = solveset(im, n, domain=base_set)
++                if solutions.is_FiniteSet or solutions.is_EmptySet:
++                    return imageset(lam, solutions)
++            except (ValueError, TypeError, NotImplementedError):
++                pass
++                
++            # If all else fails, use a condition set
++            return imageset(lam, ConditionSet(n, Eq(im, 0), base_set))
++        
++        # Handle denominators - exclude values that make denominators 0
++        denom_exclusions = S.EmptySet
+         for i in denoms(f):
+             if i.has(n):
+-                sol = list(zip(*[solve_linear(i, 0) for i in Mul.make_args(im) if n in i.free_symbols]))
+-                if sol != []:
+-                    x, xis = sol
+-                    if x and all(i == n for i in x):
+-                        base_set -= FiniteSet(xis)
+-                else:
+-                    base_set -= ConditionSet(n, Eq(i, 0), S.Integers)
+-        return imageset(lam, base_set)
++                try:
++                    denom_solutions = solveset(i, n, domain=base_set)
++                    denom_exclusions = denom_exclusions.union(denom_solutions)
++                except (ValueError, TypeError, NotImplementedError):
++                    pass
++                    
++        # Return the result excluding denominator singularities
++        if denom_exclusions == S.EmptySet:
++            return imageset(lam, base_set)
++        else:
++            return imageset(lam, base_set - denom_exclusions)
+ 
+     elif isinstance(other, Interval):
+         from sympy.solvers.solveset import (invert_real, invert_complex,
+diff --git a/sympy/sets/tests/test_fancysets.py b/sympy/sets/tests/test_fancysets.py
+index 098020ca4e..e321440c1b 100644
+--- a/sympy/sets/tests/test_fancysets.py
++++ b/sympy/sets/tests/test_fancysets.py
+@@ -657,7 +657,9 @@ def test_infinitely_indexed_set_2():
+ def test_imageset_intersect_real():
+     from sympy import I
+     from sympy.abc import n
+-    assert imageset(Lambda(n, n + (n - 1)*(n + 1)*I), S.Integers).intersect(S.Reals) == Complement(S.Integers, FiniteSet((-1, 1)))
++    # The intersection of {n + i*(n-1)*(n+1) | n ∈ ℤ} with Reals
++    # should be {-1, 1} since these are the only values where the imaginary part is zero
++    assert imageset(Lambda(n, n + (n - 1)*(n + 1)*I), S.Integers).intersect(S.Reals) == FiniteSet(-1, 1)
+     s = ImageSet(
+         Lambda(n, -I*(I*(2*pi*n - pi/4) + log(Abs(sqrt(-I))))),
+         S.Integers)

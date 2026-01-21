@@ -1,0 +1,74 @@
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 59a5d6abbb..4c95f6d4ed 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1809,6 +1809,69 @@ class SQLUpdateCompiler(SQLCompiler):
+         finally:
+             if cursor:
+                 cursor.close()
++        
++        # Fix for multiple inheritance: get the correct related IDs for each parent model
++        if self.query.related_updates and hasattr(self.query, 'related_ids') and self.query.related_ids:
++            concrete_model = self.query.model._meta.concrete_model
++            
++            # Check if we're dealing with a multi-inheritance model
++            if len(concrete_model._meta.parents) > 1:
++                # For each parent model, we need to get the correct related IDs
++                parent_link_map = {}
++                
++                # Get the link fields for each parent model
++                for parent, link_field in concrete_model._meta.parents.items():
++                    if link_field:
++                        parent_link_map[parent] = link_field.column
++                
++                # Get the child model IDs
++                child_ids = self.query.related_ids
++                
++                # For each related update, get the correct parent IDs
++                for related_query in list(self.query.get_related_updates()):
++                    parent_model = related_query.model
++                    
++                    # If this is a parent model in our multi-inheritance hierarchy
++                    if parent_model in parent_link_map:
++                        # Get the link field column name
++                        link_column = parent_link_map[parent_model]
++                        
++                        # Query to get the correct parent IDs
++                        from django.db import connections
++                        cursor = connections[self.using].cursor()
++                        table_name = concrete_model._meta.db_table
++                        id_list = ','.join(str(id) for id in child_ids)
++                        
++                        # Execute the query to get the correct parent IDs
++                        sql = f"SELECT {link_column} FROM {table_name} WHERE {concrete_model._meta.pk.column} IN ({id_list})"
++                        cursor.execute(sql)
++                        parent_ids = [row[0] for row in cursor.fetchall()]
++                        
++                        # Create a new query with the correct parent IDs
++                        from django.db.models.sql.subqueries import UpdateQuery
++                        new_query = UpdateQuery(parent_model)
++                        new_query.values = related_query.values
++                        new_query.add_filter("pk__in", parent_ids)
++                        
++                        # Execute the update with the correct IDs
++                        aux_rows = new_query.get_compiler(self.using).execute_sql(result_type)
++                        if is_empty and aux_rows:
++                            rows = aux_rows
++                            is_empty = False
++                        
++                        # Skip the original related query execution
++                        continue
++                    
++                    # For non-multi-inheritance related updates, execute normally
++                    aux_rows = related_query.get_compiler(self.using).execute_sql(result_type)
++                    if is_empty and aux_rows:
++                        rows = aux_rows
++                        is_empty = False
++                
++                # We've handled all related updates
++                return rows
++        
++        # Default behavior for non-multi-inheritance or no related updates
+         for query in self.query.get_related_updates():
+             aux_rows = query.get_compiler(self.using).execute_sql(result_type)
+             if is_empty and aux_rows:

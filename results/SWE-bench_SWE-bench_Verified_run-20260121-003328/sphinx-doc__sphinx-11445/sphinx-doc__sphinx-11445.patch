@@ -1,0 +1,89 @@
+diff --git a/sphinx/util/rst.py b/sphinx/util/rst.py
+index 7a1538325..269ed0354 100644
+--- a/sphinx/util/rst.py
++++ b/sphinx/util/rst.py
+@@ -25,7 +25,8 @@ except ImportError:
+ 
+ logger = logging.getLogger(__name__)
+ 
+-docinfo_re = re.compile(':\\w+:.*?')
++# This matches docinfo fields like :author: but not domain directives like :mod:`name`
++docinfo_re = re.compile('^:\\w+:(?!:)(?!`).+?$')
+ symbols_re = re.compile(r'([!-\-/:-@\[-`{-~])')  # symbols without dot(0x2e)
+ SECTIONING_CHARS = ['=', '-', '~']
+ 
+@@ -76,25 +77,56 @@ def default_role(docname: str, name: str) -> Generator[None, None, None]:
+ 
+ 
+ def prepend_prolog(content: StringList, prolog: str) -> None:
+-    """Prepend a string to content body as prolog."""
+-    if prolog:
+-        pos = 0
+-        for line in content:
+-            if docinfo_re.match(line):
+-                pos += 1
+-            else:
+-                break
+-
+-        if pos > 0:
+-            # insert a blank line after docinfo
+-            content.insert(pos, '', '<generated>', 0)
++    """
++    Prepend a string to content body as prolog.
++    
++    This function inserts the prolog after any docinfo fields and preserves
++    the structure of section titles at the beginning of the document.
++    """
++    if not prolog:
++        return
++
++    # Find where docinfo ends
++    pos = 0
++    for line in content:
++        if docinfo_re.match(line):
+             pos += 1
+-
+-        # insert prolog (after docinfo if exists)
+-        for lineno, line in enumerate(prolog.splitlines()):
+-            content.insert(pos + lineno, line, '<rst_prolog>', lineno)
+-
+-        content.insert(pos + lineno + 1, '', '<generated>', 0)
++        else:
++            break
++
++    # Detect if the document starts with a section title (after docinfo)
++    # A section title is a line of text followed by a line of
++    # repeated punctuation characters
++    has_section_title = False
++    if pos + 1 < len(content):
++        title_line = content[pos]
++        underline_line = content[pos + 1]
++        
++        # Check if the line after the potential title looks like an underline
++        if (underline_line and underline_line.strip() and 
++            all(c == underline_line[0] for c in underline_line.strip())):
++            has_section_title = True
++
++    # Insert a blank line after docinfo if there was docinfo
++    if pos > 0:
++        content.insert(pos, '', '<generated>', 0)
++        pos += 1
++
++    # If we have a section title at the beginning of the document (after docinfo),
++    # we need to insert the prolog after the section title and its underline
++    # to preserve the heading structure
++    if has_section_title:
++        # Skip the title and underline
++        insert_pos = pos + 2
++    else:
++        insert_pos = pos
++
++    # Insert the prolog at the determined position
++    for lineno, line in enumerate(prolog.splitlines()):
++        content.insert(insert_pos + lineno, line, '<rst_prolog>', lineno)
++
++    # Add a blank line after the prolog
++    content.insert(insert_pos + lineno + 1, '', '<generated>', 0)
+ 
+ 
+ def append_epilog(content: StringList, epilog: str) -> None:
